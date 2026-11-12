@@ -235,3 +235,8 @@ https://www.diainternacionalde.com/sumar-restar-dias-fecha
 
 aca están los iconos que con primefaces se pueden usar:
 https://api.jqueryui.com/resources/icons-list.html
+
+
+
+
+/opt/payara5/bin/asadmin deploy --force=true /home/hercules/EstudioAlvarezVersion2.war

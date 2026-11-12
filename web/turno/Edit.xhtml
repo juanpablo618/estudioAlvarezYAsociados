@@ -13,7 +13,7 @@
                 <h:panelGroup id="display">
                     <h:panelGrid columns="4">
                         <p:outputLabel value="Día y Hora:" for="horaYDia" style="font-weight: bold" />
-                        <p:calendar id="horaYDia" pattern="dd/MM/yyyy HH:mm" value="#{turnoController.selected.horaYDia}" title="#{bundle.EditTurnoTitle_horaYDia}" required="true" requiredMessage="#{bundle.EditTurnoRequiredMessage_horaYDia}" showOn="button"/><br></br><br></br>
+                        <p:calendar id="horaYDia" pattern="dd/MM/yyyy HH:mm" timeZone="America/Argentina/Cordoba" value="#{turnoController.selected.horaYDia}" title="#{bundle.EditTurnoTitle_horaYDia}" required="true" requiredMessage="#{bundle.EditTurnoRequiredMessage_horaYDia}" showOn="button"/><br></br><br></br>
                     </h:panelGrid>    
                     <h:panelGrid columns="4">
                         <p:outputLabel value="#{bundle.EditTurnoLabel_nombre}" for="nombre" style="font-weight: bold"  />

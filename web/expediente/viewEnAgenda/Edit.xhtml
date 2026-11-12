@@ -650,7 +650,7 @@
                                                 <h:outputText value="#{item.realizado eq 'Si' ? 'Realizado' : (item.realizado eq 'Pendiente' ? 'Pendiente' : 'Por Atender')}" styleClass="estadofinalizado#{item.realizado}" />
 
                                                 <h:outputText  value="#{item.horaYDia}" styleClass="fechacolumna" >
-                                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm" />
+                                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Argentina/Cordoba" />
                                                 </h:outputText>
                                             </div>
                                         </p:column>
@@ -810,7 +810,7 @@
                                                 <h:outputText value="#{item.realizado eq 'Si' ? 'Realizado' : (item.realizado eq 'Pendiente' ? 'Pendiente' : 'Por Atender')}" styleClass="estadofinalizado#{item.realizado}" />
 
                                                 <h:outputText  value="#{item.horaYDia}" styleClass="fechacolumna" >
-                                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm" />
+                                                    <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Argentina/Cordoba" />
                                                 </h:outputText>
                                             </div>
                                         </p:column>

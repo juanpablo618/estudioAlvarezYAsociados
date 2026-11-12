@@ -6,7 +6,7 @@
         <!--<property name="serverName" value="10.100.23.234"/>-->       
         <property name="portNumber" value="3306"/>
         <property name="databaseName" value="estudioAlvarez"/>
-        <!--<property name="User" value="root"/>-->
+        <!--<property name="User" value="root"/>    -->
         
         <property name="User" value="estudio_app"/>
         

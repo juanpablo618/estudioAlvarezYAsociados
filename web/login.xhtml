@@ -1,88 +1,85 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:h="http://java.sun.com/jsf/html"
       xmlns:f="http://java.sun.com/jsf/core"
-      xmlns:p="http://primefaces.org/ui">
-
+      xmlns:p="http://primefaces.org/ui" lang="es">
     <h:head>
-        <title>Login Estudio Alvarez y Asociados</title>
-
-        <h:outputStylesheet name="css/loginnuevo.css"/> 
-        <h:outputScript library="js" name="jsfcrud.js"/>
-       <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script><!--  se agrega cdn para sweet alert de notificaciones-->
-    </h:head>  
-
-    <body> 
-
-        <p:growl id="mensajes" showDetail="true" life="10000"  />
-
-        <div class="left-panel">
-            <div class="image-section">
-                <img src="#{request.contextPath}/resources/images/DA1.jpg" alt="Imagen 1" class="active fotologin" />
-                <img class="fotologin" src="#{request.contextPath}/resources/images/DA2.jpg" alt="Imagen 2" />
-                <img class="fotologin" src="#{request.contextPath}/resources/images/DA3.jpg" alt="Imagen 3" />
+        <title>Sistema Portal | Estudio Alvarez y Asociados</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <h:outputStylesheet name="css/loginnuevo.css" />
+        <h:outputScript library="js" name="jsfcrud.js" />
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    </h:head>
+    <h:body styleClass="portal-login">
+        <p:growl id="mensajes" showDetail="true" life="10000" />
+        <header class="portal-header">
+            <img src="#{request.contextPath}/resources/images/Alvarezyasociados.svg" alt="Alvarez y Asociados, estudio jurídico" class="portal-brand" />
+            <span class="portal-header__label">Portal de gestión</span>
+        </header>
+        <main class="portal-main">
+            <div class="portal-welcome">
+                <span class="portal-eyebrow">Una nueva etapa</span>
+                <h1>Tu estudio. <em>Más conectado.</em></h1>
+                <p>Bienvenido a tu espacio de trabajo.</p>
             </div>
-
-            <div class="right-panel">
-                <div class="logo">
-                    <img src="#{request.contextPath}/resources/images/Alvarezyasociados.svg" alt="logo"  />
-
+            <section class="access-card" aria-labelledby="access-title">
+                <div class="access-card__heading">
+                    <span class="access-card__symbol" aria-hidden="true">P<span>.</span></span>
+                    <span class="access-card__tag">Acceso privado</span>
                 </div>
-                <div class="portal-identity" aria-label="Sistema Portal">
-                    <span class="portal-identity__eyebrow">Acceso privado</span>
-                    <h1>Sistema Portal</h1>
-                    <span class="portal-identity__divider" aria-hidden="true"></span>
-                </div>
+                <h2 id="access-title">Ingresá a Sistema Portal</h2>
+                <p class="access-card__intro">Seleccioná tu usuario para continuar.</p>
                 <h:form styleClass="login-box">
-
-                    <div class="userdiv">
-                        <label  for="username" >Usuario</label>
+                    <div class="login-field">
+                        <p:outputLabel for="username" value="Usuario" />
+                        <p:selectOneMenu id="username" styleClass="user" value="#{login.user}">
+                            <f:selectItems value="#{empleadoController.itemsAvailableSelectOne}" var="empleado" itemLabel="#{empleado.getNombreyApellido()}" itemValue="#{empleado.idEmpleado}" />
+                        </p:selectOneMenu>
+                        <h:message for="username" styleClass="error-message" />
                     </div>
-                    <p:selectOneMenu id="username" styleClass="user" value="#{login.user}" style="border-radius: 5px;" >
-                        <f:selectItems value="#{empleadoController.itemsAvailableSelectOne}" var="empleado" itemLabel="#{empleado.getNombreyApellido()}" itemValue="#{empleado.idEmpleado}" />
-                    </p:selectOneMenu>
-
-                    <div class="clavediv">
-                        <div>    
-                            <label for="password">Clave:</label>
-                        </div>
-                        <div>
-                            <p:password id="password" value="#{login.pwd}" style="color: black; border-radius: 5px;" />
-                        </div>   
+                    <div class="login-field">
+                        <p:outputLabel for="password" value="Contraseña" />
+                        <p:password id="password" value="#{login.pwd}" styleClass="login-password" autocomplete="current-password" />
+                        <h:message for="password" styleClass="error-message" />
                     </div>
-                    <h:message for="username" styleClass="error-message" />
-                    <h:message for="password" styleClass="error-message" />
-
-
-                    <center>
-                        <h:commandButton id="botonIniciarSesion" class="hover" action="#{login.validateUsernamePassword}"
-                                         value="INICIAR SESIÓN" styleClass="btn-login"  >
-                        </h:commandButton>
-                    </center>
-                    <center>
-
-                        <h:commandButton rendered="#{login.tieneSesionActiva}" id="botonCerrarSesion" class="hover" action="#{login.cerrarOtrasSesiones()}"
-                                         value="Cerrar otras sesiones" styleClass="btn-login" >
-                        </h:commandButton>
-
-                    </center>
-
+                    <h:commandButton id="botonIniciarSesion" action="#{login.validateUsernamePassword}"
+                                     value="Ingresar al portal →" styleClass="btn-login" />
+                    <h:commandButton rendered="#{login.tieneSesionActiva}" id="botonCerrarSesion" action="#{login.cerrarOtrasSesiones()}"
+                                     value="Cerrar otras sesiones" styleClass="btn-login btn-login--secondary" />
                 </h:form>
+                <div class="access-card__footer">Estudio Alvarez y Asociados</div>
+            </section>
+        <section class="login-values" aria-labelledby="login-values-title">
+            <div class="login-values__heading">
+                <span class="login-values__eyebrow">Estudio Alvarez y Asociados</span>
+                <h2 id="login-values-title">Nuestros valores</h2>
             </div>
-        </div>
-
-    </body> 
-    <script >
-        const images = document.querySelectorAll('.image-section .fotologin');
-        let currentIndex = 0;
-
-        setInterval(() => {
-            images[currentIndex].classList.remove('active');
-            currentIndex = (currentIndex + 1) % images.length;
-            images[currentIndex].classList.add('active');
-        }, 3000);
-    </script>
-
-
+            <div class="login-values__grid">
+                <article class="value-card">
+                    <div class="value-card__icon">
+                        <img src="#{request.contextPath}/resources/images/valores/honestidad.svg" alt="" width="40" height="40" />
+                    </div>
+                    <h3>Compromiso</h3>
+                    <p>Asumimos con responsabilidad y solvencia técnica la búsqueda de soluciones para nuestros clientes en el menor tiempo posible.</p>
+                </article>
+                <article class="value-card">
+                    <div class="value-card__icon">
+                        <img src="#{request.contextPath}/resources/images/valores/trabajo-en-equipo.svg" alt="" width="40" height="40" />
+                    </div>
+                    <h3>Trabajo en equipo</h3>
+                    <p>Trabajamos con compañerismo, inclusión, empatía y colaboración entre todos los integrantes en pos de un objetivo común.</p>
+                </article>
+                <article class="value-card">
+                    <div class="value-card__icon">
+                        <img src="#{request.contextPath}/resources/images/valores/compromiso.svg" alt="" width="40" height="40" />
+                    </div>
+                    <h3>Honestidad</h3>
+                    <p>Nos desempeñamos con respeto, transparencia y claridad en la comunicación.</p>
+                </article>
+            </div>
+        </section>
+        </main>
+        <footer class="portal-footer">Sistema Portal <span aria-hidden="true">/</span> Estudio Alvarez y Asociados</footer>
+    </h:body>
 </html>

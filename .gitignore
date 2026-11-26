@@ -10,3 +10,4 @@ build/
 
 estudioAlvarezYAsociados/src/java/com/estudioAlvarezVersion2/jpa/DAO.java
 estudioAlvarezYAsociados/web/WEB-INF/glassfish-resources.xml
+/.validation/

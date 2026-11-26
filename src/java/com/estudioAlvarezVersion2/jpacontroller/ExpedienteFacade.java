@@ -195,4 +195,24 @@ public class ExpedienteFacade extends AbstractFacade<Expediente> {
         return query.getSingleResult().intValue();
     }
     
+
+    /** One container transaction covers both document copies and the entity update. */
+    @javax.ejb.TransactionAttribute(javax.ejb.TransactionAttributeType.REQUIRED)
+    public Expediente convertirConDocumentos(Expediente expediente, long cuit) {
+        em.createNativeQuery("INSERT INTO documentosFrenteDni (documento, nroDeOrden, nombreDelDocumento) "
+                + "SELECT documento, ?, nombreDelDocumento FROM frenteDniExpSinCarpeta WHERE nroDeCuit = ?")
+                .setParameter(1, expediente.getOrden()).setParameter(2, cuit).executeUpdate();
+        em.createNativeQuery("INSERT INTO documentosDorsoDni (documento, nroDeOrden, nombreDelDocumento) "
+                + "SELECT documento, ?, nombreDelDocumento FROM dorsoDniExpSinCarpeta WHERE nroDeCuit = ?")
+                .setParameter(1, expediente.getOrden()).setParameter(2, cuit).executeUpdate();
+        Expediente updated = em.merge(expediente);
+        em.flush();
+        return updated;
+    }
+
+    public Expediente findByOrden(Integer orden) {
+        List<Expediente> result = em.createQuery("SELECT e FROM Expediente e WHERE e.orden = :orden", Expediente.class)
+                .setParameter("orden", orden).setMaxResults(1).getResultList();
+        return result.isEmpty() ? new Expediente() : result.get(0);
+    }
 }

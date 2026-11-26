@@ -2,7 +2,6 @@ package com.estudioAlvarezVersion2.jsf;
 
 import com.estudioAlvarezVersion2.Login.SessionUtils;
 import com.estudioAlvarezVersion2.jpa.Agenda;
-import com.estudioAlvarezVersion2.jpa.DAO;
 import com.estudioAlvarezVersion2.jpa.Expediente;
 import com.estudioAlvarezVersion2.jpa.ExpedienteDAO;
 import com.estudioAlvarezVersion2.jpa.Comunicacion;
@@ -17,9 +16,6 @@ import com.estudioAlvarezVersion2.jpacontroller.util.ExpedienteUtils;
 import java.io.IOException;
 
 import java.io.Serializable;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.ZoneId;
@@ -710,6 +706,8 @@ public class ExpedienteController implements Serializable {
     }
 
     public void updateConCambioParaAdministrativo() {
+        Integer previousOrder = selected.getOrden();
+        String previousType = selected.getTipoDeExpediente();
 
         Date fechaAntigua = new Date();
 
@@ -730,43 +728,24 @@ public class ExpedienteController implements Serializable {
         selected.setOrden(mayorOrden);
         selected.setTipoDeExpediente(ADMINISTRATIVO);
 
-        Connection con = null;
-        PreparedStatement ps = null;
-
         try {
-
-            long cuitLong = 0;
             String cleanCuit = normalizeCuitDigits(selected.getCuit());
-
-            if (cleanCuit != null) {
-                cuitLong = Long.parseLong(cleanCuit);
-            }
-
-                con = DAO.getConnection();
-                ps = con.prepareStatement("INSERT INTO documentosFrenteDni (documento, nroDeOrden, nombreDelDocumento) SELECT  documento, ?, nombreDelDocumento from frenteDniExpSinCarpeta where nroDeCuit = ? ;");
-                ps.setInt(1, selected.getOrden());
-                ps.setLong(2, cuitLong);
-
-                ps.execute();
-
-                ps = con.prepareStatement("INSERT INTO documentosDorsoDni (documento, nroDeOrden, nombreDelDocumento) SELECT  documento, ?, nombreDelDocumento from dorsoDniExpSinCarpeta where nroDeCuit = ? ;");
-                ps.setInt(1, selected.getOrden());
-                ps.setLong(2, cuitLong);
-
-
-                ps.execute();
-
-                con.close();
-
-        } catch (SQLException e) {
-            FacesMessage msg = new FacesMessage("ERROR", "no se pudo transpasar frente y dorso de dni de este exp. transformando a administrativo");
-            FacesContext.getCurrentInstance().addMessage(null, msg);
+            long cuit = cleanCuit == null ? 0L : Long.parseLong(cleanCuit);
+            selected = getFacade().convertirConDocumentos(selected, cuit);
+            invalidateExpedienteCaches();
+            JsfUtil.addSuccessMessage("Expediente transformado correctamente.");
+        } catch (RuntimeException ex) {
+            selected.setOrden(previousOrder);
+            selected.setTipoDeExpediente(previousType);
+            com.estudioAlvarezVersion2.jpa.DatabaseErrors.log("expediente.convert", ex);
+            FacesContext.getCurrentInstance().validationFailed();
+            JsfUtil.addErrorMessage("No se pudo transformar el expediente. No se confirmaron los cambios.");
         }
-
-        persist(PersistAction.UPDATE, "Expediente transformado a ADMINISTRATIVO con el nro de orden: " + mayorOrden);
     }
 
     public void updateConCambioParaJudicial() {
+        Integer previousOrder = selected.getOrden();
+        String previousType = selected.getTipoDeExpediente();
 
         Date fechaAntigua = new Date();
 
@@ -787,44 +766,19 @@ public class ExpedienteController implements Serializable {
         selected.setOrden(mayorOrden);
         selected.setTipoDeExpediente(JUDICIAL);
 
-        Connection con = null;
-        PreparedStatement ps = null;
-
         try {
-
-            long cuitLong = 0;
             String cleanCuit = normalizeCuitDigits(selected.getCuit());
-
-            if (cleanCuit != null) {
-                cuitLong = Long.parseLong(cleanCuit);
-            }
-
-                con = DAO.getConnection();
-                ps = con.prepareStatement("INSERT INTO documentosFrenteDni (documento, nroDeOrden, nombreDelDocumento) SELECT  documento, ?, nombreDelDocumento from frenteDniExpSinCarpeta where nroDeCuit = ? ;");
-                ps.setInt(1, selected.getOrden());
-                ps.setLong(2, cuitLong);
-
-
-                ps.execute();
-
-                ps = con.prepareStatement("INSERT INTO documentosDorsoDni (documento, nroDeOrden, nombreDelDocumento) SELECT  documento, ?, nombreDelDocumento from dorsoDniExpSinCarpeta where nroDeCuit = ? ;");
-                ps.setInt(1, selected.getOrden());
-                ps.setLong(2, cuitLong);
-
-
-                ps.execute();
-
-
-                con.close();
-
-        } catch (SQLException e) {
-            System.out.println(e.toString());
-            FacesMessage msg = new FacesMessage("ERROR", "no se pudo transpasar frente y dorso de dni de este exp.");
-            FacesContext.getCurrentInstance().addMessage(null, msg);
+            long cuit = cleanCuit == null ? 0L : Long.parseLong(cleanCuit);
+            selected = getFacade().convertirConDocumentos(selected, cuit);
+            invalidateExpedienteCaches();
+            JsfUtil.addSuccessMessage("Expediente transformado correctamente.");
+        } catch (RuntimeException ex) {
+            selected.setOrden(previousOrder);
+            selected.setTipoDeExpediente(previousType);
+            com.estudioAlvarezVersion2.jpa.DatabaseErrors.log("expediente.convert", ex);
+            FacesContext.getCurrentInstance().validationFailed();
+            JsfUtil.addErrorMessage("No se pudo transformar el expediente. No se confirmaron los cambios.");
         }
-
-
-        persist(PersistAction.UPDATE, "Expediente transformado a JUDICIAL con el nro de orden: " + mayorOrden);
     }
 
     public int buscarMayorIdAdmOrJudicial() {
@@ -945,15 +899,14 @@ public class ExpedienteController implements Serializable {
         return getFacade().find(id);
     }
 
-    public Expediente getExpedienteByNroDeOrden(java.lang.Integer orden) {
+    public Expediente getExpedienteByNroDeOrden(Integer orden) {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ExpedienteController.java.getExpedienteByNroDeOrden", orden),
+                () -> getExpedienteByNroDeOrdenUncached(orden));
+    }
 
-        for (Expediente en : getFacade().findAll()) {
-            if(Objects.equals(en.getOrden(), orden)){
-                return en;
-            }
-
-        }
-        return new Expediente();
+    private Expediente getExpedienteByNroDeOrdenUncached(Integer orden) {
+        return getFacade().findByOrden(orden);
     }
 
     public Expediente getExpedienteByOrden(java.lang.Integer orden) {
@@ -968,14 +921,32 @@ public class ExpedienteController implements Serializable {
     }
 
     public List<Expediente> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ExpedienteController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Expediente> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Expediente> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ExpedienteController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Expediente> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 
     public List<Expediente> getItemsAvailableSelectOneOnlyJudiciales() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ExpedienteController.java.getItemsAvailableSelectOneOnlyJudiciales"),
+                () -> getItemsAvailableSelectOneOnlyJudicialesUncached());
+    }
+
+    private List<Expediente> getItemsAvailableSelectOneOnlyJudicialesUncached() {
         List<Expediente> expedientes = getFacade().findAll();
         List<Expediente> expedientesJudiciales = new ArrayList<>();
 

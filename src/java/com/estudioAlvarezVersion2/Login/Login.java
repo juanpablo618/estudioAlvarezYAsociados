@@ -3,6 +3,7 @@ package com.estudioAlvarezVersion2.Login;
 import com.estudioAlvarezVersion2.jpa.Agenda;
 import com.estudioAlvarezVersion2.jpa.Empleado;
 import com.estudioAlvarezVersion2.jpa.LoginDAO;
+import com.estudioAlvarezVersion2.jpa.DataAccessException;
 import com.estudioAlvarezVersion2.jsf.AgendaController;
 import com.estudioAlvarezVersion2.jsf.EmpleadoController;
 import java.io.IOException;
@@ -190,16 +191,28 @@ public void init() {
         this.user = user;
     }
 
-    public void cerrarOtrasSesiones(){
-        LoginDAO.cerrarOtrasSesiones(user);
+    public void cerrarOtrasSesiones() {
+        try {
+            LoginDAO.cerrarOtrasSesiones(user);
+            FacesContext.getCurrentInstance().addMessage(null,
+                new FacesMessage(FacesMessage.SEVERITY_INFO, "Se han cerrado las otras sesiones.", "Ahora puedes iniciar sesión."));
+        } catch (DataAccessException ex) {
+            mostrarErrorBaseDeDatos();
+        }
     }
     
-    public void tieneSesionActiva(){
-        LoginDAO.tieneSesionActiva(user);
+    public void tieneSesionActiva() {
+        try {
+            tieneSesionActiva = LoginDAO.tieneSesionActiva(user);
+        } catch (DataAccessException ex) {
+            tieneSesionActiva = true;
+            mostrarErrorBaseDeDatos();
+        }
     }
     
     //validate login
     public String validateUsernamePassword() {
+    try {
     String userName = "";
 
     FacesContext context = FacesContext.getCurrentInstance();
@@ -268,7 +281,11 @@ public void init() {
                 "Por favor ingrese bien su usuario y password"));
         return "login";
     }
-}
+    } catch (DataAccessException ex) {
+            mostrarErrorBaseDeDatos();
+            return "login";
+        }
+    }
 
     //logout event, invalidate session
     //TODO mejorar este metodo que devuelva un string con "login" el nombre del archivo que quiero redireccionar 
@@ -276,7 +293,7 @@ public void init() {
     HttpSession session = SessionUtils.getSession();
         if (session != null) {
             String sessionId = session.getId();
-            LoginDAO.marcarSesionComoInactiva(sessionId); // Actualiza la BD
+            // SessionListener owns the database update, including expiration.
             session.invalidate(); // Invalida la sesión en JSF
         }
 
@@ -284,19 +301,34 @@ public void init() {
         context.redirect(context.getRequestContextPath() + "/faces/login.xhtml");
     }
 
-    public List<String>  usuariosLogueados() throws IOException {
-        
-        List<String> usuarios = new ArrayList<>();
-        
-        FacesContext context = FacesContext.getCurrentInstance();
-    
-        EmpleadoController empleadoController = context.getApplication().evaluateExpressionGet(context, "#{empleadoController}", EmpleadoController.class);
+    public List<String> usuariosLogueados() {
+        return usuariosConectados;
+    }
 
-        for(Integer idEmpleado : LoginDAO.obtenerUsuariosLogueados()){
-                usuarios.add(empleadoController.getEmpleado(idEmpleado).getNombreyApellido());
+    private List<String> usuariosConectados = new ArrayList<>();
+
+    public List<String> getUsuariosConectados() {
+        return usuariosConectados;
+    }
+
+    public void refrescarUsuariosLogueados() {
+        try {
+            usuariosConectados = LoginDAO.obtenerNombresUsuariosLogueados();
+        } catch (DataAccessException ex) {
+            usuariosConectados = new ArrayList<>();
+            mostrarErrorBaseDeDatos();
         }
-        
-            return usuarios;
+    }
+
+    public void cargarUsuariosLogueados() {
+        if (!FacesContext.getCurrentInstance().isPostback()) refrescarUsuariosLogueados();
+    }
+
+    private void mostrarErrorBaseDeDatos() {
+        FacesContext faces = FacesContext.getCurrentInstance();
+        faces.validationFailed();
+        faces.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                "No se pudo consultar la base de datos.", "Vuelva a intentarlo en unos instantes."));
     }
     
     public void onIdle() {

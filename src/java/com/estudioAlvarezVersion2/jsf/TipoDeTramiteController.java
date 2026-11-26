@@ -115,10 +115,22 @@ public class TipoDeTramiteController implements Serializable {
     }
 
     public List<TipoDeTramite> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("TipoDeTramiteController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<TipoDeTramite> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<TipoDeTramite> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("TipoDeTramiteController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<TipoDeTramite> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

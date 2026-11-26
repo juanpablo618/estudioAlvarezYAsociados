@@ -15,6 +15,7 @@
 
         </script>
         <ui:define name="body"  >
+            <f:event type="preRenderView" listener="#{login.cargarUsuariosLogueados}" />
             <p:fieldset class="ui-fieldset-toggleable-verde" style="background-color: #123a6d" legend="Filtros por persona" toggleable="true"  collapsed="true" toggleSpeed="500">
             
                 <h:outputText style="color:white" value="Filtra solo agendas:" /><br></br><br></br>
@@ -365,14 +366,14 @@
             <p:panel header="Usuarios Logueados">
                 <p:dataTable 
                     id="tabladeusuarios"
-                    value="#{login.usuariosLogueados()}" var="usuario">
+                    value="#{login.usuariosConectados}" var="usuario">
                     <p:column headerText="Usuario">
                         #{usuario}
                     </p:column>
                 </p:dataTable>
 
                 <!-- Actualiza la lista cada 5 segundos -->
-                <p:poll interval="5" update="tabladeusuarios" />
+                <p:poll interval="5" listener="#{login.refrescarUsuariosLogueados}" update="tabladeusuarios" />
             </p:panel>
         </h:form>
 

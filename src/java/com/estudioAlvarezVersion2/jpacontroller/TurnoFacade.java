@@ -190,4 +190,21 @@ public class TurnoFacade extends AbstractFacade<Turno> {
         return query.getResultList();
     }
     
+
+    public List<Turno> findByResponsablesAndFecha(Set<String> responsables, String fecha) {
+        if (responsables == null || responsables.isEmpty() || fecha == null) return java.util.Collections.emptyList();
+        java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("dd/MM/yyyy");
+        format.setLenient(false);
+        final java.util.Date start;
+        try { start = format.parse(fecha); }
+        catch (java.text.ParseException ex) { return java.util.Collections.emptyList(); }
+        java.util.Calendar calendar = java.util.Calendar.getInstance();
+        calendar.setTime(start);
+        calendar.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        return em.createQuery("SELECT t FROM Turno t WHERE t.responsable IN :responsables "
+                + "AND t.horaYDia >= :desde AND t.horaYDia < :hasta ORDER BY t.horaYDia", Turno.class)
+                .setParameter("responsables", responsables)
+                .setParameter("desde", start)
+                .setParameter("hasta", calendar.getTime()).getResultList();
+    }
 }

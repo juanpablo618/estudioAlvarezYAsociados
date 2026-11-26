@@ -146,10 +146,22 @@ public class ConfiguracionesGeneralesController implements Serializable {
     
     
     public List<ConfiguracionesGenerales> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ConfiguracionesGeneralesController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<ConfiguracionesGenerales> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<ConfiguracionesGenerales> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ConfiguracionesGeneralesController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<ConfiguracionesGenerales> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

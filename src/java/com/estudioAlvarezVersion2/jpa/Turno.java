@@ -43,7 +43,7 @@ import javax.xml.bind.annotation.XmlRootElement;
 public class Turno implements Serializable {
 
     private static final long serialVersionUID = 1L;
-    private static final DateFormat FORMATO_FECHA = new SimpleDateFormat("dd/MM/yyyy");
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -126,7 +126,7 @@ public class Turno implements Serializable {
     }
 
     public String getDiaMesAnio() {
-        return (horaYDia != null) ? FORMATO_FECHA.format(horaYDia) : "";
+        return (horaYDia != null) ? new SimpleDateFormat("dd/MM/yyyy").format(horaYDia) : "";
     }
 
 

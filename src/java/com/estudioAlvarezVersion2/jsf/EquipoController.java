@@ -75,10 +75,22 @@ public class EquipoController implements Serializable {
     }
 
     public List<Equipo> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("EquipoController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Equipo> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Equipo> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("EquipoController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Equipo> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
     
@@ -123,4 +135,7 @@ public class EquipoController implements Serializable {
 
     }
     
+
+    @FacesConverter("equipoSelectionConverter")
+    public static class EquipoSelectionConverter extends EquipoControllerConverter { }
 }

@@ -108,10 +108,22 @@ public class FechasRestringidasController implements Serializable {
     }
 
     public List<FechasRestringidas> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("FechasRestringidasController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<FechasRestringidas> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<FechasRestringidas> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("FechasRestringidasController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<FechasRestringidas> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

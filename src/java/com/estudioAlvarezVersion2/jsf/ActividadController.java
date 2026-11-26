@@ -115,10 +115,22 @@ public class ActividadController implements Serializable {
     }
 
     public List<Actividad> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ActividadController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Actividad> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Actividad> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ActividadController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Actividad> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

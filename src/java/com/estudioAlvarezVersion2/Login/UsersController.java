@@ -114,10 +114,22 @@ public class UsersController implements Serializable {
     }
 
     public List<Users> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("UsersController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Users> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Users> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("UsersController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Users> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

@@ -6,7 +6,7 @@
         <property name="portNumber" value="3306"/>
         <property name="databaseName" value="estudioAlvarez"/>
         <property name="User" value="root"/>
-        <property name="Password" value=""/>
+        <property name="Password" value="${ALIAS=estudio-db-password}"/>
         <property name="URL" value="jdbc:mysql://10.70.35.148:3306/estudioAlvarez?zeroDateTimeBehavior=convertToNull&amp;useSSL=false"/>
         <property name="driverClass" value="com.mysql.jdbc.Driver"/>
     </jdbc-connection-pool>
@@ -20,7 +20,7 @@ TAMBIEN CAMBIAR EN LA CLASE DAO.JAVA
 /EstudioAlvarezVersion2/src/java/com/estudioAlvarezVersion2/jpa/DAO.java
 
 Ejemplo de como poner la conexión fijarse que tiene q llevar  "?useSSL=false"
- cn = DriverManager.getConnection("jdbc:mysql://node24206-blastoide.jelastic.saveincloud.net:3306/Blastoide?useSSL=false", "root", "HDYogr51986");
+ cn = DAO.getConnection(); // Recurso administrado java:app/AlvarezVersion2; sin credenciales en fuentes.
 
 
 <?xml version="1.0" encoding="UTF-8"?>
@@ -31,7 +31,7 @@ Ejemplo de como poner la conexión fijarse que tiene q llevar  "?useSSL=false"
         <property name="portNumber" value="3306"/>
         <property name="databaseName" value="estudioAlvarez"/>
         <property name="User" value="root"/>
-        <property name="Password" value=""/>
+        <property name="Password" value="${ALIAS=estudio-db-password}"/>
         <property name="URL" value="jdbc:mysql://10.100.26.28:3306/estudioAlvarez?zeroDateTimeBehavior=convertToNull&amp;useSSL=false"/>
         <property name="driverClass" value="com.mysql.jdbc.Driver"/>
     </jdbc-connection-pool>
@@ -40,4 +40,4 @@ Ejemplo de como poner la conexión fijarse que tiene q llevar  "?useSSL=false"
 
 
 
-            cn = DriverManager.getConnection("jdbc:mysql://10.100.26.28:3306/estudioAlvarez?useSSL=false");
+            cn = DAO.getConnection(); // Recurso administrado java:app/AlvarezVersion2; sin credenciales en fuentes.

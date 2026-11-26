@@ -294,7 +294,7 @@ public class AgendaController implements Serializable {
     }
 
     public List<String> getLideres() {
-        return lideresEmpleadosMap.keySet().stream().toList();
+        return lideresEmpleadosMap.keySet().stream().collect(java.util.stream.Collectors.toList());
     }
     
     
@@ -1346,6 +1346,12 @@ public class AgendaController implements Serializable {
     }
     
     public List<Agenda> getItemsByOrder(Integer orden) {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("AgendaController.java.getItemsByOrder", orden),
+                () -> getItemsByOrderUncached(orden));
+    }
+
+    private List<Agenda> getItemsByOrderUncached(Integer orden) {
         return getFacade().getItemsByOrder(orden);
     }
 
@@ -1431,6 +1437,12 @@ public class AgendaController implements Serializable {
 
     
     public List<Agenda> getItemsBySessionUser(String userNombreCompleto, String dateStr) {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("AgendaController.java.getItemsBySessionUser", userNombreCompleto, dateStr),
+                () -> getItemsBySessionUserUncached(userNombreCompleto, dateStr));
+    }
+
+    private List<Agenda> getItemsBySessionUserUncached(String userNombreCompleto, String dateStr) {
         Date date = null;
         try {
             SimpleDateFormat sdf = new SimpleDateFormat(DD_MM_YYYY);
@@ -1451,6 +1463,12 @@ public class AgendaController implements Serializable {
 
 
     public List<Agenda> getItemsByLeader(String userNombreCompleto, String dateStr) {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("AgendaController.java.getItemsByLeader", userNombreCompleto, dateStr),
+                () -> getItemsByLeaderUncached(userNombreCompleto, dateStr));
+    }
+
+    private List<Agenda> getItemsByLeaderUncached(String userNombreCompleto, String dateStr) {
         
         if(userNombreCompleto.equalsIgnoreCase("todos")) userNombreCompleto = "Mateo Francisco Alvarez";
     
@@ -1752,10 +1770,22 @@ public class AgendaController implements Serializable {
     }
 
     public List<Agenda> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("AgendaController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Agenda> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Agenda> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("AgendaController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Agenda> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

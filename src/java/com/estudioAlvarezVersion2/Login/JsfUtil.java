@@ -48,6 +48,7 @@ public class JsfUtil {
     }
 
     public static void addSuccessMessage(String msg) {
+        com.estudioAlvarezVersion2.jsf.util.RequestCache.clear();
         FacesMessage facesMsg = new FacesMessage(FacesMessage.SEVERITY_INFO, msg, msg);
         FacesContext.getCurrentInstance().addMessage("successInfo", facesMsg);
     }

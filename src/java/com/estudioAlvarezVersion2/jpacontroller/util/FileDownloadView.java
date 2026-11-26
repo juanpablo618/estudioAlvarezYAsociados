@@ -6,7 +6,7 @@
 package com.estudioAlvarezVersion2.jpacontroller.util;
 
 import com.estudioAlvarezVersion2.downloadPDf.ConfiguracionesGeneralesController;
-import com.sun.media.sound.InvalidFormatException;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
@@ -56,7 +56,7 @@ public class FileDownloadView {
         return file3;
     }
 
-    public StreamedContent createExcel(Date fechaDeNacimiento, String sexo, String nroDeExpediente, String nombre, String apellido) throws FileNotFoundException, IOException, InvalidFormatException {
+    public StreamedContent createExcel(Date fechaDeNacimiento, String sexo, String nroDeExpediente, String nombre, String apellido) throws FileNotFoundException, IOException {
     
         String fecha = "##/##/####";
         String sexoParaReporte = "NN";

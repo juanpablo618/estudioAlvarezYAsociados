@@ -267,7 +267,7 @@ public void imprimirReporteFinalSituacionPrevisional(String nombre, String apell
      * @throws java.lang.InterruptedException*/
 public void downloadPdf(String nombreDelDocumento) throws IOException, InterruptedException {
     
-    Thread.sleep(2000);
+    
     
 // Get the FacesContext
 FacesContext facesContext = FacesContext.getCurrentInstance();
@@ -318,7 +318,7 @@ facesContext.responseComplete();
 }
 
 public void downloadCsv(String nombreDelDocumento) throws IOException, InterruptedException {
-    Thread.sleep(2000);
+    
     
 // Get the FacesContext
 FacesContext facesContext = FacesContext.getCurrentInstance();

@@ -114,10 +114,22 @@ public class EstadoDelTramiteController implements Serializable {
     }
 
     public List<EstadoDelTramite> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("EstadoDelTramiteController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<EstadoDelTramite> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<EstadoDelTramite> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("EstadoDelTramiteController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<EstadoDelTramite> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

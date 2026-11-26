@@ -1,62 +1,43 @@
 package com.estudioAlvarezVersion2.jpa;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.SQLException;
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
 
-public class DAO {
+/** Acquires application-scoped Payara pool handles. The caller owns close(). */
+public final class DAO {
+    public static final String DATA_SOURCE = "java:app/AlvarezVersion2";
 
-private Connection cn;
-
-private static final String COMMYSQLJDBC_DRIVER = "com.mysql.jdbc.Driver";
-private static final String PASSWORD_SERVER = "BIOeqi72215";
-private static final String PASSWORD_SERVER_VACIO = "";
-private static final String URL_CONN_DB = "jdbc:mysql://10.100.23.234:3306/estudioAlvarez?useSSL=false";
-private static final String URL_CONN_DB_LOCAL = "jdbc:mysql://localhost:3306/estudioAlvarez?useSSL=false";
-
-    public Connection getCn() {
-        return cn;
+    private DAO() {
     }
 
-    public void setCn(Connection cn) {
-        this.cn = cn;
-    }
-       
-    public void Conectar() throws ClassNotFoundException, SQLException{
-    
-    try {
-        
-            Class.forName(COMMYSQLJDBC_DRIVER);
-            cn = DriverManager.getConnection(URL_CONN_DB_LOCAL);
-            
-        } catch (ClassNotFoundException | SQLException e) {
-        throw e;
+    public static Connection getConnection() throws SQLException {
+        InitialContext context = null;
+        try {
+            context = new InitialContext();
+            Object resource = context.lookup(DATA_SOURCE);
+            if (!(resource instanceof DataSource)) {
+                throw new SQLException("El recurso JDBC de la aplicación no es un DataSource.", "08001");
             }
-    }
-
-    public void Cerrar() throws SQLException{
-        if(cn != null){
-            if(cn.isClosed() == false){
-                cn.close();
+            Connection connection = ((DataSource) resource).getConnection();
+            if (connection == null) {
+                throw new SQLException("El DataSource no entregó una conexión.", "08001");
+            }
+            return connection;
+        } catch (NamingException ex) {
+            throw new SQLException("No se pudo resolver el recurso JDBC de la aplicación.", "08001", ex);
+        } finally {
+            if (context != null) {
+                try {
+                    context.close();
+                } catch (NamingException ex) {
+                    // Naming context cleanup must not hide an acquired JDBC handle.
+                    java.util.logging.Logger.getLogger(DAO.class.getName())
+                            .warning("No se pudo cerrar el contexto JNDI.");
+                }
             }
         }
     }
-    
-    public static Connection getConnection() {
-		try {
-			Class.forName(COMMYSQLJDBC_DRIVER);
-			//Connection con = DriverManager.getConnection(URL_CONN_DB, "root", PASSWORD_SERVER);
-                        Connection con = DriverManager.getConnection(URL_CONN_DB_LOCAL, "estudio_app", PASSWORD_SERVER);
-			return con;
-		} catch (ClassNotFoundException | SQLException ex) {
-			System.out.println("Database.getConnection() Error --> en la clase DAO."
-					+ ex.getMessage());
-			return null;
-		}
-    }
-
-	public static void close(Connection con) {
-		try {
-			con.close();
-		} catch (SQLException ex) {
-		}
-	}
 }

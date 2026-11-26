@@ -120,10 +120,22 @@ public class EventoDeCausasJudicialesController implements Serializable {
     }
 
     public List<EventoDeCausasJudiciales> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("EventoDeCausasJudicialesController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<EventoDeCausasJudiciales> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<EventoDeCausasJudiciales> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("EventoDeCausasJudicialesController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<EventoDeCausasJudiciales> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
     

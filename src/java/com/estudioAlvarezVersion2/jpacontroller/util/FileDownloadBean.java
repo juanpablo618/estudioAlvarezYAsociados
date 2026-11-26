@@ -1,27 +1,55 @@
 package com.estudioAlvarezVersion2.jpacontroller.util;
 
 /**
- *
- * @author cuello.juanpablo@gmail.com
- * @author juanpablo618@hotmail.com
- */
+*
+* @author cuello.juanpablo@gmail.com
+* @author juanpablo618@hotmail.com
+*/
 import com.estudioAlvarezVersion2.jpa.DAO;
+import com.estudioAlvarezVersion2.jsf.util.RequestCache;
+import java.util.Arrays;
+import com.estudioAlvarezVersion2.jpa.DatabaseErrors;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import javax.enterprise.context.SessionScoped;
+import javax.faces.bean.RequestScoped;
+import javax.annotation.PreDestroy;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import javax.faces.application.FacesMessage;
 import javax.faces.bean.ManagedBean;
 import javax.faces.context.FacesContext;
-import org.primefaces.model.DefaultStreamedContent;
+
 import org.primefaces.model.StreamedContent;
 
 @ManagedBean
-@SessionScoped
+@RequestScoped
 public class FileDownloadBean implements Serializable {
+    private final List<TemporaryDocument> documents = new ArrayList<>();
+
+    private StreamedContent detachedContent(InputStream stream, String type, String name) throws SQLException {
+        try {
+            TemporaryDocument document = new TemporaryDocument(stream, type, name);
+            documents.add(document);
+            return document;
+        } catch (IOException ex) {
+            throw new SQLException("No se pudo preparar el documento para descargar.", "HY000", ex);
+        }
+    }
+
+    @PreDestroy
+    public void releaseDocuments() {
+        for (TemporaryDocument document : documents) {
+            try { document.close(); }
+            catch (IOException ex) { DatabaseErrors.log("document.cleanup", ex); }
+        }
+        documents.clear();
+    }
+
 
     private static final long serialVersionUID = 626953318628565453L;
     private static final String APPLICATION_PDF = "application/pdf";
@@ -44,7 +72,7 @@ public class FileDownloadBean implements Serializable {
     private StreamedContent fileDorsoDni;
     private StreamedContent fileDemanda;
     private StreamedContent fileDemandaDos;
-    
+
     private StreamedContent fileOtraDocumentacion;
     private StreamedContent fileOtraDocumentacionDos;
     private StreamedContent fileOtraDocumentacionTres;
@@ -55,10 +83,10 @@ public class FileDownloadBean implements Serializable {
     private StreamedContent fileCartaPoder;
     private StreamedContent fileCartaPoderDos;
     private StreamedContent fileHistorialLaboralAnses;
-    
+
     private StreamedContent fileHistorialLaboralOtrasCajas;
     private StreamedContent fileHistorialLaboralOtrasCajasDos;
-    
+
     private StreamedContent fileBoletaDeAportes;
     private StreamedContent fileBoletaDeAportesDos;
 
@@ -81,8 +109,8 @@ public class FileDownloadBean implements Serializable {
     private StreamedContent fileSentenciasTres;
     private StreamedContent fileSentenciasCuatro;
     private StreamedContent fileSentenciasCinco;
-    
-    
+
+
     private StreamedContent fileLiquidacionBlueCorp;
     private StreamedContent fileLiquidacionBlueCorpDos;
     private StreamedContent fileLiquidacionBlueCorpTres;
@@ -131,8 +159,8 @@ public class FileDownloadBean implements Serializable {
         this.fileDocumentalDos = fileDocumentalDos;
     }
 
-    
-    
+
+
     public StreamedContent getFilePdf() {
         return filePdf;
     }
@@ -372,7 +400,7 @@ public class FileDownloadBean implements Serializable {
     public void setFileSentenciasCinco(StreamedContent fileSentenciasCinco) {
         this.fileSentenciasCinco = fileSentenciasCinco;
     }
-    
+
     public StreamedContent getFileLiquidacionBlueCorp() {
         return fileLiquidacionBlueCorp;
     }
@@ -428,7 +456,7 @@ public class FileDownloadBean implements Serializable {
     public void setFileOtraDocumentacionSeis(StreamedContent fileOtraDocumentacionSeis) {
         this.fileOtraDocumentacionSeis = fileOtraDocumentacionSeis;
     }
-    
+
     public StreamedContent getFileConvenioDeHonorarios() {
         return fileConvenioDeHonorarios;
     }
@@ -500,7 +528,7 @@ public class FileDownloadBean implements Serializable {
     public void setFileBoletaDeAportesDos(StreamedContent fileBoletaDeAportesDos) {
         this.fileBoletaDeAportesDos = fileBoletaDeAportesDos;
     }
-    
+
     public StreamedContent getFileAfipDatosPersonalesPagosOtros() {
         return fileAfipDatosPersonalesPagosOtros;
     }
@@ -533,216 +561,224 @@ public class FileDownloadBean implements Serializable {
         this.fileAfipDatosPersonalesPagosOtrosTres = fileAfipDatosPersonalesPagosOtrosTres;
     }
 
-    public void downloadPDF(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadPDF(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
 
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        filePdf = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        filePdf = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        filePdf = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        filePdf = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (filePdf != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo PDF 1 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 1 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-                con.close();
-                if (filePdf != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo PDF 1 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 1 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro documento pdf 1 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG O PDF 1 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadPDFDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadPDFDos(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos2 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos2 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        filePdfDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        filePdfDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        filePdfDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        filePdfDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (filePdfDos != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo PDF 2 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 2 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+                        }
                     }
-
-                }
-                con.close();
-                if (filePdfDos != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo PDF 2 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 2 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
                 }
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro documento pdf 2 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG O PDF 2 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadPDFTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadPDFTres(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos3 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos3 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        filePdfTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        filePdfTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        filePdfTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        filePdfTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (filePdfTres != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo PDF 3 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 3 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+                        }
                     }
-
-                }
-
-                con.close();
-                if (filePdfTres != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo PDF 3 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 3 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
                 }
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro documento JPG O PDF 3 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG O PDF 3 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadPDFCuatro(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadPDFCuatro(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos4 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos4 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        filePdfCuatro = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        filePdfCuatro = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        filePdfCuatro = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        filePdfCuatro = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (filePdfCuatro != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo JPG O PDF 4 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG O PDF 4 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+                        }
                     }
-
-                }
-
-                con.close();
-                if (filePdfCuatro != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo JPG O PDF 4 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG O PDF 4 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
                 }
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro documento JPG o PDF 4 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero PDF/JPG 4 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadPDFCinco(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadPDFCinco(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos5 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos5 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        filePdfCinco = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        filePdfCinco = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        filePdfCinco = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        filePdfCinco = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+                                }
+                            }                if (filePdfCinco != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo PDF 5 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 5 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+                        }
                     }
-                }
-                con.close();
-                if (filePdfCinco != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo PDF 5 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo PDF 5 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
                 }
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro documento pdf 5 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero PDF 5 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
     public String buscarNombreDeArchivoPDF(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoPDF", orden), () -> buscarNombreDeArchivoPDFUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoPDFUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage("ERROR", "Nombre del archivo pdf no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 1 para este expediente";
@@ -753,25 +789,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoPDFDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoPDFDos", orden), () -> buscarNombreDeArchivoPDFDosUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoPDFDosUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos2 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos2 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage("ERROR", "Nombre del archivo pdf 2 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 2 para este expediente";
@@ -782,25 +823,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoPDFTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoPDFTres", orden), () -> buscarNombreDeArchivoPDFTresUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoPDFTresUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos3 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos3 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage("ERROR", "Nombre del archivo pdf 3 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 3 para este expediente";
@@ -811,25 +857,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoPDFCuatro(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoPDFCuatro", orden), () -> buscarNombreDeArchivoPDFCuatroUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoPDFCuatroUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos4 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos4 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo 4 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 4 para este expediente";
@@ -839,25 +890,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoPDFCinco(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoPDFCinco", orden), () -> buscarNombreDeArchivoPDFCincoUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoPDFCincoUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos5 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos5 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo pdf cinco no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 5 para este expediente";
@@ -866,97 +922,94 @@ public class FileDownloadBean implements Serializable {
         }
     }
 
-    public void downloadCronoDeAportes(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadCronoDeAportes(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentoscronodeaportes WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentoscronodeaportes WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    String nombreDelDocumento = rs.getString("nombreDelDocumento");
-                    if (nombreDelDocumento.contains(".xls")) {
-                        fileCronoDeAportes = new DefaultStreamedContent(stream, "application/vnd.ms-excel", nombreDelDocumento);
-                    } else if (nombreDelDocumento.contains(".xlsm")) {
-                        fileCronoDeAportes = new DefaultStreamedContent(stream, "application/vnd.ms-excel.sheet.macroEnabled.12", nombreDelDocumento);
-                    } else {
-                        fileCronoDeAportes = new DefaultStreamedContent(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreDelDocumento);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    String nombreDelDocumento = rs.getString("nombreDelDocumento");
+                                    if (nombreDelDocumento.contains(".xls")) {
+                                        fileCronoDeAportes = detachedContent(stream, "application/vnd.ms-excel", nombreDelDocumento);
+                                    } else if (nombreDelDocumento.contains(".xlsm")) {
+                                        fileCronoDeAportes = detachedContent(stream, "application/vnd.ms-excel.sheet.macroEnabled.12", nombreDelDocumento);
+                                    } else {
+                                        fileCronoDeAportes = detachedContent(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreDelDocumento);
+                                    }
+                                }
+                            }                if (fileCronoDeAportes != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Crono. de aportes descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Crono. de aportes para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
                 }
-
-                con.close();
-                if (fileCronoDeAportes != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Crono. de aportes descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Crono. de aportes para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Crono. de aportes con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Crono. de aportes no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadCronoDeAportesDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadCronoDeAportesDos(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentoscronodeaportesdos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentoscronodeaportesdos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    String nombreDelDocumento = rs.getString("nombreDelDocumento");
-                    if (nombreDelDocumento.contains(".xls")) {
-                        fileCronoDeAportesDos = new DefaultStreamedContent(stream, "application/vnd.ms-excel", nombreDelDocumento);
-                    } else if (nombreDelDocumento.contains(".xlsm")) {
-                        fileCronoDeAportesDos = new DefaultStreamedContent(stream, "application/vnd.ms-excel.sheet.macroEnabled.12", nombreDelDocumento);
-                    } else {
-                        fileCronoDeAportesDos = new DefaultStreamedContent(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreDelDocumento);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    String nombreDelDocumento = rs.getString("nombreDelDocumento");
+                                    if (nombreDelDocumento.contains(".xls")) {
+                                        fileCronoDeAportesDos = detachedContent(stream, "application/vnd.ms-excel", nombreDelDocumento);
+                                    } else if (nombreDelDocumento.contains(".xlsm")) {
+                                        fileCronoDeAportesDos = detachedContent(stream, "application/vnd.ms-excel.sheet.macroEnabled.12", nombreDelDocumento);
+                                    } else {
+                                        fileCronoDeAportesDos = detachedContent(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nombreDelDocumento);
+                                    }
+
+                                }
+                            }                if (fileCronoDeAportesDos != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Crono. de aportes 2 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Crono. de aportes 2 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileCronoDeAportesDos != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Crono. de aportes 2 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Crono. de aportes 2 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Crono. de aportes 2 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Crono. de aportes 2 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadFrenteDnideExpSinCarpeta(String cuit) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadFrenteDnideExpSinCarpeta(String cuit) {        try {
             long cuitLong = 0;
 
             if (!"0".equals(cuit) && cuit != null && !"".equals(cuit)) {
@@ -964,46 +1017,46 @@ public class FileDownloadBean implements Serializable {
             }
 
             if (cuitLong != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM frenteDniExpSinCarpeta WHERE nroDeCuit = (?);");
-                ps.setLong(1, cuitLong);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM frenteDniExpSinCarpeta WHERE nroDeCuit = (?);")) {
+                        ps.setLong(1, cuitLong);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        frenteDniExpSinCarpeta = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        frenteDniExpSinCarpeta = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        frenteDniExpSinCarpeta = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        frenteDniExpSinCarpeta = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (frenteDniExpSinCarpeta != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo frente dni de exp sin carpeta descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo frente dni de exp. sin carpeta para este nro de cuit: " + cuitLong);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (frenteDniExpSinCarpeta != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo frente dni de exp sin carpeta descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo frente dni de exp. sin carpeta para este nro de cuit: " + cuitLong);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro imagen frente dni(de exp. sin carpeta) con ese nro de cuit.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero frente dni(de exp. sin carpeta) uno no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadDorsoDnideExpSinCarpeta(String cuit) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadDorsoDnideExpSinCarpeta(String cuit) {        try {
             long cuitLong = 0;
 
             if (!"0".equals(cuit) && cuit != null && !"".equals(cuit)) {
@@ -1011,1167 +1064,1166 @@ public class FileDownloadBean implements Serializable {
             }
 
             if (cuitLong != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM dorsoDniExpSinCarpeta WHERE nroDeCuit = (?);");
-                ps.setLong(1, cuitLong);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM dorsoDniExpSinCarpeta WHERE nroDeCuit = (?);")) {
+                        ps.setLong(1, cuitLong);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        dorsoDniExpSinCarpeta = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        dorsoDniExpSinCarpeta = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        dorsoDniExpSinCarpeta = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        dorsoDniExpSinCarpeta = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (dorsoDniExpSinCarpeta != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo dorso dni de exp sin carpeta descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo dorso dni de exp. sin carpeta para este nro de cuit: " + cuitLong);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (dorsoDniExpSinCarpeta != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo dorso dni de exp sin carpeta descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo dorso dni de exp. sin carpeta para este nro de cuit: " + cuitLong);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro imagen dorso dni(de exp. sin carpeta) con ese nro de cuit.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero dorso dni(de exp. sin carpeta) uno no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadJPG(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadJPG(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        file = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        file = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        file = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        file = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (file != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo JPG uno descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG uno para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (file != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo JPG uno descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG uno para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro imagen JPG(1) con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG(1) uno no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadJPGDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadJPGDos(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg2 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg2 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileDos != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo JPG dos descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG dos para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileDos != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo JPG dos descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG dos para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro imagen JPG(2) con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG(2) uno no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadJPGTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadJPGTres(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg3 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg3 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileTres != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo JPG tres descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG tres para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileTres != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo JPG tres descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG tres para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro imagen JPG(3) con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG(3) uno no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadJPGCuatro(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadJPGCuatro(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg4 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg4 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileCuatro = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileCuatro = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileCuatro = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileCuatro = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+                                }
+                            }                if (fileCuatro != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo cuatro descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe Archivo cuatro para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
                 }
-
-                con.close();
-                if (fileCuatro != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo cuatro descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe Archivo cuatro para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Archivo JPG O PDF 4 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG O PDF 4 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadJPGCinco(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadJPGCinco(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg5 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosjpg5 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileCinco = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileCinco = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileCinco = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileCinco = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+                                }
+                            }                if (fileCinco != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo JPG cinco descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG cinco para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
                 }
-
-                con.close();
-                if (fileCinco != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo JPG cinco descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG cinco para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro imagen JPG(5) con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG cinco no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadFrenteDni(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadFrenteDni(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosFrenteDni WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosFrenteDni WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileFrenteDni = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileFrenteDni = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileFrenteDni = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileFrenteDni = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+                                }
+                            }                if (fileFrenteDni != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo JPG uno descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG uno para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
                 }
-
-                con.close();
-                if (fileFrenteDni != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo JPG uno descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo JPG uno para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro imagen JPG(1) con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero JPG(1) uno no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadDorsoDni(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadDorsoDni(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosDorsoDni WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosDorsoDni WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileDorsoDni = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileDorsoDni = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileDorsoDni = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileDorsoDni = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileDorsoDni != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Dorso DNI descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Dorso DNI para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileDorsoDni != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Dorso DNI descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Dorso DNI para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Dorso DNI con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Dorso DNI no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadDemanda(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadDemanda(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosDemandas WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
-                
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosDemandas WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileDemanda = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileDemanda = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileDemanda = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileDemanda = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+                                }
+                            }                if (fileDemanda != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo demanda descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo demanda para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
                 }
-
-                con.close();
-                if (fileDemanda != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo demanda descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo demanda para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro archivo demanda con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero demanda no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadDemandaDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadDemandaDos(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosDemandasDos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
-                
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileDemandaDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileDemandaDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosDemandasDos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
+
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileDemandaDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileDemandaDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+                                }
+                            }                if (fileDemandaDos != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo demanda dos descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo demanda dos para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
                 }
-
-                con.close();
-                if (fileDemandaDos != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo demanda dos descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo demanda dos para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro archivo demanda dos con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero demanda dos no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
     public void downloadOtraDocumentacion(int orden, int numeroDocumento) {
-        Connection con = null;
-        PreparedStatement ps = null;
-
         try {
             if (orden != 0 && numeroDocumento >= 1 && numeroDocumento <= 3) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?) AND numeroDocumento = (?);");
-                ps.setInt(1, orden);
-                ps.setInt(2, numeroDocumento);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?) AND numeroDocumento = (?);")) {
+                        ps.setInt(1, orden);
+                        ps.setInt(2, numeroDocumento);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
 
-                        switch (numeroDocumento) {
-                            case 1:
-                                fileOtraDocumentacion = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                ;
-                                break;
-                            case 2:
-                                fileOtraDocumentacionDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                ;
-                                break;
-                            case 3:
-                                fileOtraDocumentacionTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                ;
-                                break;
+                                        switch (numeroDocumento) {
+                                            case 1:
+                                            fileOtraDocumentacion = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            ;
+                                            break;
+                                            case 2:
+                                            fileOtraDocumentacionDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            ;
+                                            break;
+                                            case 3:
+                                            fileOtraDocumentacionTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            ;
+                                            break;
 
-                        }
+                                        }
 
-                    } else {
-                        switch (numeroDocumento) {
-                            case 1:
-                                fileOtraDocumentacion = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                break;
-                            case 2:
-                                fileOtraDocumentacionDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                break;
-                            case 3:
-                                fileOtraDocumentacionTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                break;
+                                    } else {
+                                        switch (numeroDocumento) {
+                                            case 1:
+                                            fileOtraDocumentacion = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            break;
+                                            case 2:
+                                            fileOtraDocumentacionDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            break;
+                                            case 3:
+                                            fileOtraDocumentacionTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            break;
 
+                                        }
+                                    }
+                                }
+                            }
+
+                            StreamedContent currentFile = null;
+
+                            switch (numeroDocumento) {
+                                case 1:
+                                currentFile = fileOtraDocumentacion;
+                                break;
+                                case 2:
+                                currentFile = fileOtraDocumentacionDos;
+                                break;
+                                case 3:
+                                currentFile = fileOtraDocumentacionTres;
+                                break;
+                                default:
+                                // Manejar el caso en el que el número de documento no sea válido
+                                FacesMessage msg = new FacesMessage(ERROR, "Número de documento no válido: " + numeroDocumento);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                                return;
+                            }
+
+                            if (currentFile != null) {
+                                FacesMessage msg = new FacesMessage("Éxito", "Archivo Otra Documentación " + numeroDocumento + " descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación " + numeroDocumento + " para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
                         }
                     }
-                }
-
-                StreamedContent currentFile = null;
-
-                switch (numeroDocumento) {
-                    case 1:
-                        currentFile = fileOtraDocumentacion;
-                        break;
-                    case 2:
-                        currentFile = fileOtraDocumentacionDos;
-                        break;
-                    case 3:
-                        currentFile = fileOtraDocumentacionTres;
-                        break;
-                    default:
-                        // Manejar el caso en el que el número de documento no sea válido
-                        FacesMessage msg = new FacesMessage(ERROR, "Número de documento no válido: " + numeroDocumento);
-                        FacesContext.getCurrentInstance().addMessage(null, msg);
-                        return;
-                }
-
-                if (currentFile != null) {
-                    FacesMessage msg = new FacesMessage("Éxito", "Archivo Otra Documentación " + numeroDocumento + " descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación " + numeroDocumento + " para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
                 }
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "No se encontró Otra Documentación " + numeroDocumento + " con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Otra Documentación " + numeroDocumento + " no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
-        } finally {
-            try {
-                if (ps != null) {
-                    ps.close();
-                }
-                if (con != null) {
-                    con.close();
-                }
-            } catch (SQLException e) {
-                // Manejar la excepción al cerrar la conexión
-                e.printStackTrace();
-            }
         }
     }
 
-    public void downloadBlueCorp(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadBlueCorp(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosLiquidacionBlueCorp WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosLiquidacionBlueCorp WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileLiquidacionBlueCorp = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileLiquidacionBlueCorp = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileLiquidacionBlueCorp = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileLiquidacionBlueCorp = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileLiquidacionBlueCorp != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo BlueCorp 1 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo BlueCorp 1 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileLiquidacionBlueCorp != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo BlueCorp 1 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo BlueCorp 1 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro BlueCorp con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero BlueCorp no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadBlueCorpDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadBlueCorpDos(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosLiquidacionBlueCorpDos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosLiquidacionBlueCorpDos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileLiquidacionBlueCorpDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileLiquidacionBlueCorpDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileLiquidacionBlueCorpDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileLiquidacionBlueCorpDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileLiquidacionBlueCorpDos != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo BlueCorp 2 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo BlueCorp 2 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileLiquidacionBlueCorpDos != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo BlueCorp 2 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo BlueCorp 2 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro BlueCorp 2 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero BlueCorp 2 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadBlueCorpTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadBlueCorpTres(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosLiquidacionBlueCorpTres WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosLiquidacionBlueCorpTres WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileLiquidacionBlueCorpTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileLiquidacionBlueCorpTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileLiquidacionBlueCorpTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileLiquidacionBlueCorpTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileLiquidacionBlueCorpTres != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo BlueCorp 3 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo BlueCorp 3 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileLiquidacionBlueCorpTres != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo BlueCorp 3 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo BlueCorp 3 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro BlueCorp 3 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero BlueCorp 3 no descargado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadOtraDocumentacion(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadOtraDocumentacion(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileOtraDocumentacion = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileOtraDocumentacion = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileOtraDocumentacion = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileOtraDocumentacion = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileOtraDocumentacion != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileOtraDocumentacion != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Otra Documentación con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Otra Documentación no descargada");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadOtraDocumentacionDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadOtraDocumentacionDos(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionDos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionDos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileOtraDocumentacionDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileOtraDocumentacionDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileOtraDocumentacionDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileOtraDocumentacionDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileOtraDocumentacionDos != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 2 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 2 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileOtraDocumentacionDos != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 2 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 2 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Otra Documentación 2 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Otra Documentación 2 no descargada");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadOtraDocumentacionTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+    public void downloadOtraDocumentacionTres(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionTres WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionTres WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileOtraDocumentacionTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileOtraDocumentacionTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileOtraDocumentacionTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileOtraDocumentacionTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileOtraDocumentacionTres != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 3 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 3 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileOtraDocumentacionTres != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 3 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 3 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Otra Documentación 3 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Otra Documentación 3 no descargada");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
-    
-    public void downloadOtraDocumentacionCuatro(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+
+    public void downloadOtraDocumentacionCuatro(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionCuatro WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionCuatro WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileOtraDocumentacionCuatro = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileOtraDocumentacionCuatro = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileOtraDocumentacionCuatro = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileOtraDocumentacionCuatro = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileOtraDocumentacionCuatro != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 4 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 4 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileOtraDocumentacionCuatro != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 4 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 4 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Otra Documentación 4 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Otra Documentación 4 no descargada");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
-    
-    public void downloadOtraDocumentacionCinco(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+
+    public void downloadOtraDocumentacionCinco(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionCinco WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionCinco WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileOtraDocumentacionCinco = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileOtraDocumentacionCinco = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileOtraDocumentacionCinco = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileOtraDocumentacionCinco = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileOtraDocumentacionCinco != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 5 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 5 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileOtraDocumentacionCinco != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 5 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 5 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Otra Documentación 5 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Otra Documentación 5 no descargada");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
-    
-    public void downloadOtraDocumentacionSeis(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        try {
+
+    public void downloadOtraDocumentacionSeis(int orden) {        try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionSeis WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentosOtraDocumentacionSeis WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
-                        fileOtraDocumentacionSeis = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                    } else {
-                        fileOtraDocumentacionSeis = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
+                                        fileOtraDocumentacionSeis = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                    } else {
+                                        fileOtraDocumentacionSeis = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                    }
+
+                                }
+                            }                if (fileOtraDocumentacionSeis != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 6 descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 6 para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
+
+                        }
                     }
-
                 }
-
-                con.close();
-                if (fileOtraDocumentacionSeis != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo Otra Documentación 6 descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage(ERROR, "No existe archivo Otra Documentación 6 para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage(ERROR, "no se encontro Otra Documentación 6 con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero Otra Documentación 6 no descargada");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
-    public void downloadDocumentoPorNombre(int orden, String nombre) {
-        Connection con;
-        PreparedStatement ps;
-        StreamedContent fileAlmacenado = null;
+    public void downloadDocumentoPorNombre(int orden, String nombre) {        StreamedContent fileAlmacenado = null;
 
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos" + nombre + " WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT documento, nombreDelDocumento FROM documentos" + nombre + " WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
-                while (rs.next()) {
-                    InputStream stream = rs.getBinaryStream("documento");
-                    if (rs.getString("nombreDelDocumento").contains(".jpg")) {
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                try (InputStream stream = rs.getBinaryStream("documento")) {
+                                    if (String.valueOf(rs.getString("nombreDelDocumento")).contains(".jpg")) {
 
-                        switch (nombre) {
-                            case "Documental":
-                                fileDocumental = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileDocumental;
-                                break;
-                            case "DocumentalDos":
-                                fileDocumentalDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileDocumentalDos;
-                                break;
-                                
-                            case "CartaPoder":
-                                fileCartaPoder = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileCartaPoder;
-                                break;
-                            case "CartaPoderDos":
-                                fileCartaPoderDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileCartaPoderDos;
-                                break;
-                            case "ExpAdministrativo":
-                                fileExpAdministrativo = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileExpAdministrativo;
-                                break;
-                            case "ExpAdministrativoDos":
-                                fileExpAdministrativoDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileExpAdministrativoDos;
-                                break;
+                                        switch (nombre) {
+                                            case "Documental":
+                                            fileDocumental = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileDocumental;
+                                            break;
+                                            case "DocumentalDos":
+                                            fileDocumentalDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileDocumentalDos;
+                                            break;
 
-                            case "Recibos":
-                                fileRecibos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibos;
-                                break;
-                                
-                            case "RecibosDos":
-                                fileRecibosDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibosDos;
-                                break; 
-                                
-                            case "RecibosTres":
-                                fileRecibosTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibosTres;
-                                break;
-                                
-                            case "RecibosCuatro":
-                                fileRecibosCuatro = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibosCuatro;
-                                break;    
-                            case "Sentencias":
-                                fileSentencias = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentencias;
-                                break;
-                            case "SentenciasDos":
-                                fileSentenciasDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasDos;
-                                break;
-                            case "SentenciasTres":
-                                fileSentenciasTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasTres;
-                                break;
-                            case "SentenciasCuatro":
-                                fileSentenciasCuatro = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasCuatro;
-                                break;
-                            case "SentenciasCinco":
-                                fileSentenciasCinco = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasCinco;
-                                break;
-                                
-                            case "LiquidacionBlueCorp":
-                                fileLiquidacionBlueCorp = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileLiquidacionBlueCorp;
-                                break;
-                            case "ResolucionDenegatoria":
-                                fileResolucionDenegatoria = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileResolucionDenegatoria;
-                                break;
-                            case "ConvenioDeHonorarios":
-                                fileConvenioDeHonorarios = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileConvenioDeHonorarios;
-                                break;
-                            case "ConstanciaDeCbu":
-                                fileConstanciaDeCbu = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileConstanciaDeCbu;
-                                break;
-                            case "HistorialLaboralAnses":
-                                fileHistorialLaboralAnses = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileHistorialLaboralAnses;
-                                break;
-                            case "HistorialLaboralOtrasCajas":
-                                fileHistorialLaboralOtrasCajas = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileHistorialLaboralOtrasCajas;
-                                break;
-                            case "HistorialLaboralOtrasCajasDos":
-                                fileHistorialLaboralOtrasCajasDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileHistorialLaboralOtrasCajasDos;
-                                break;
-                            case "BoletaDeAportes":
-                                fileBoletaDeAportes = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileBoletaDeAportes;
-                                break;
-                            case "BoletaDeAportesDos":
-                                fileBoletaDeAportesDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileBoletaDeAportesDos;
-                                break;
-                            case "AfipDatosPersonalesPagosOtros":
-                                fileAfipDatosPersonalesPagosOtros = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileAfipDatosPersonalesPagosOtros;
-                                break;
-                            case "AfipDatosPersonalesPagosOtrosDos":
-                                fileAfipDatosPersonalesPagosOtrosDos = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileAfipDatosPersonalesPagosOtrosDos;
-                                break;
-                            case "AfipDatosPersonalesPagosOtrosTres":
-                                fileAfipDatosPersonalesPagosOtrosTres = new DefaultStreamedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileAfipDatosPersonalesPagosOtrosTres;
-                                break;
+                                            case "CartaPoder":
+                                            fileCartaPoder = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileCartaPoder;
+                                            break;
+                                            case "CartaPoderDos":
+                                            fileCartaPoderDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileCartaPoderDos;
+                                            break;
+                                            case "ExpAdministrativo":
+                                            fileExpAdministrativo = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileExpAdministrativo;
+                                            break;
+                                            case "ExpAdministrativoDos":
+                                            fileExpAdministrativoDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileExpAdministrativoDos;
+                                            break;
+
+                                            case "Recibos":
+                                            fileRecibos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibos;
+                                            break;
+
+                                            case "RecibosDos":
+                                            fileRecibosDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibosDos;
+                                            break;
+
+                                            case "RecibosTres":
+                                            fileRecibosTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibosTres;
+                                            break;
+
+                                            case "RecibosCuatro":
+                                            fileRecibosCuatro = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibosCuatro;
+                                            break;
+                                            case "Sentencias":
+                                            fileSentencias = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentencias;
+                                            break;
+                                            case "SentenciasDos":
+                                            fileSentenciasDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasDos;
+                                            break;
+                                            case "SentenciasTres":
+                                            fileSentenciasTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasTres;
+                                            break;
+                                            case "SentenciasCuatro":
+                                            fileSentenciasCuatro = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasCuatro;
+                                            break;
+                                            case "SentenciasCinco":
+                                            fileSentenciasCinco = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasCinco;
+                                            break;
+
+                                            case "LiquidacionBlueCorp":
+                                            fileLiquidacionBlueCorp = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileLiquidacionBlueCorp;
+                                            break;
+                                            case "ResolucionDenegatoria":
+                                            fileResolucionDenegatoria = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileResolucionDenegatoria;
+                                            break;
+                                            case "ConvenioDeHonorarios":
+                                            fileConvenioDeHonorarios = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileConvenioDeHonorarios;
+                                            break;
+                                            case "ConstanciaDeCbu":
+                                            fileConstanciaDeCbu = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileConstanciaDeCbu;
+                                            break;
+                                            case "HistorialLaboralAnses":
+                                            fileHistorialLaboralAnses = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileHistorialLaboralAnses;
+                                            break;
+                                            case "HistorialLaboralOtrasCajas":
+                                            fileHistorialLaboralOtrasCajas = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileHistorialLaboralOtrasCajas;
+                                            break;
+                                            case "HistorialLaboralOtrasCajasDos":
+                                            fileHistorialLaboralOtrasCajasDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileHistorialLaboralOtrasCajasDos;
+                                            break;
+                                            case "BoletaDeAportes":
+                                            fileBoletaDeAportes = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileBoletaDeAportes;
+                                            break;
+                                            case "BoletaDeAportesDos":
+                                            fileBoletaDeAportesDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileBoletaDeAportesDos;
+                                            break;
+                                            case "AfipDatosPersonalesPagosOtros":
+                                            fileAfipDatosPersonalesPagosOtros = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileAfipDatosPersonalesPagosOtros;
+                                            break;
+                                            case "AfipDatosPersonalesPagosOtrosDos":
+                                            fileAfipDatosPersonalesPagosOtrosDos = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileAfipDatosPersonalesPagosOtrosDos;
+                                            break;
+                                            case "AfipDatosPersonalesPagosOtrosTres":
+                                            fileAfipDatosPersonalesPagosOtrosTres = detachedContent(stream, IMAGE_JPEG, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileAfipDatosPersonalesPagosOtrosTres;
+                                            break;
+
+                                        }
+
+                                    } else {
+
+                                        switch (nombre) {
+                                            case "Documental":
+                                            fileDocumental = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileDocumental;
+                                            break;
+                                            case "DocumentalDos":
+                                            fileDocumentalDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileDocumentalDos;
+                                            break;
+                                            case "CartaPoder":
+                                            fileCartaPoder = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileCartaPoder;
+                                            break;
+                                            case "CartaPoderDos":
+                                            fileCartaPoderDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileCartaPoderDos;
+                                            break;
+                                            case "ExpAdministrativo":
+                                            fileExpAdministrativo = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileExpAdministrativo;
+                                            break;
+                                            case "ExpAdministrativoDos":
+                                            fileExpAdministrativoDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileExpAdministrativoDos;
+                                            break;
+                                            case "Recibos":
+                                            fileRecibos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibos;
+                                            break;
+                                            case "RecibosDos":
+                                            fileRecibosDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibosDos;
+                                            break;
+                                            case "RecibosTres":
+                                            fileRecibosTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibosTres;
+                                            break;
+                                            case "RecibosCuatro":
+                                            fileRecibosCuatro = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileRecibosCuatro;
+                                            break;
+                                            case "Sentencias":
+                                            fileSentencias = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentencias;
+                                            break;
+                                            case "SentenciasDos":
+                                            fileSentenciasDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasDos;
+                                            break;
+                                            case "SentenciasTres":
+                                            fileSentenciasTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasTres;
+                                            break;
+                                            case "SentenciasCuatro":
+                                            fileSentenciasCuatro = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasCuatro;
+                                            break;
+                                            case "SentenciasCinco":
+                                            fileSentenciasCinco = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileSentenciasCinco;
+                                            break;
+                                            case "LiquidacionBlueCorp":
+                                            fileLiquidacionBlueCorp = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileLiquidacionBlueCorp;
+                                            break;
+                                            case "ResolucionDenegatoria":
+                                            fileResolucionDenegatoria = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileResolucionDenegatoria;
+                                            break;
+
+                                            case "ConvenioDeHonorarios":
+                                            fileConvenioDeHonorarios = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileConvenioDeHonorarios;
+                                            break;
+
+                                            case "ConstanciaDeCbu":
+                                            fileConstanciaDeCbu = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileConstanciaDeCbu;
+                                            break;
+                                            case "HistorialLaboralAnses":
+                                            fileHistorialLaboralAnses = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileHistorialLaboralAnses;
+                                            break;
+                                            case "HistorialLaboralOtrasCajas":
+                                            fileHistorialLaboralOtrasCajas = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileHistorialLaboralOtrasCajas;
+                                            break;
+                                            case "HistorialLaboralOtrasCajasDos":
+                                            fileHistorialLaboralOtrasCajasDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileHistorialLaboralOtrasCajasDos;
+                                            break;
+                                            case "BoletaDeAportes":
+                                            fileBoletaDeAportes = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileBoletaDeAportes;
+                                            break;
+                                            case "BoletaDeAportesDos":
+                                            fileBoletaDeAportesDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileBoletaDeAportesDos;
+                                            break;
+                                            case "AfipDatosPersonalesPagosOtros":
+                                            fileAfipDatosPersonalesPagosOtros = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileAfipDatosPersonalesPagosOtros;
+                                            break;
+                                            case "AfipDatosPersonalesPagosOtrosDos":
+                                            fileAfipDatosPersonalesPagosOtrosDos = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileAfipDatosPersonalesPagosOtrosDos;
+                                            break;
+                                            case "AfipDatosPersonalesPagosOtrosTres":
+                                            fileAfipDatosPersonalesPagosOtrosTres = detachedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
+                                            fileAlmacenado = fileAfipDatosPersonalesPagosOtrosTres;
+                                            break;
+
+                                        }
+
+                                    }
+
+                                }
+                            }                if (fileAlmacenado != null) {
+                                FacesMessage msg = new FacesMessage("Exito", "archivo " + nombre + " descargado exitosamente.");
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+
+                            } else {
+                                FacesMessage msg = new FacesMessage("ERROR", "No existe archivo " + nombre + " para este nro de orden: " + orden);
+                                FacesContext.getCurrentInstance().addMessage(null, msg);
+                            }
 
                         }
-
-                    } else {
-
-                        switch (nombre) {
-                            case "Documental":
-                                fileDocumental = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileDocumental;
-                                break;
-                            case "DocumentalDos":
-                                fileDocumentalDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileDocumentalDos;
-                                break;
-                            case "CartaPoder":
-                                fileCartaPoder = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileCartaPoder;
-                                break;
-                            case "CartaPoderDos":
-                                fileCartaPoderDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileCartaPoderDos;
-                                break;
-                            case "ExpAdministrativo":
-                                fileExpAdministrativo = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileExpAdministrativo;
-                                break;
-                            case "ExpAdministrativoDos":
-                                fileExpAdministrativoDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileExpAdministrativoDos;
-                                break;
-                            case "Recibos":
-                                fileRecibos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibos;
-                                break;
-                            case "RecibosDos":
-                                fileRecibosDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibosDos;
-                                break;
-                            case "RecibosTres":
-                                fileRecibosTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibosTres;
-                                break;
-                            case "RecibosCuatro":
-                                fileRecibosCuatro = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileRecibosCuatro;
-                                break;
-                            case "Sentencias":
-                                fileSentencias = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentencias;
-                                break;
-                            case "SentenciasDos":
-                                fileSentenciasDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasDos;
-                                break;
-                            case "SentenciasTres":
-                                fileSentenciasTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasTres;
-                                break;
-                            case "SentenciasCuatro":
-                                fileSentenciasCuatro = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasCuatro;
-                                break;
-                            case "SentenciasCinco":
-                                fileSentenciasCinco = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileSentenciasCinco;
-                                break;
-                            case "LiquidacionBlueCorp":
-                                fileLiquidacionBlueCorp = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileLiquidacionBlueCorp;
-                                break;
-                            case "ResolucionDenegatoria":
-                                fileResolucionDenegatoria = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileResolucionDenegatoria;
-                                break;
-
-                            case "ConvenioDeHonorarios":
-                                fileConvenioDeHonorarios = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileConvenioDeHonorarios;
-                                break;
-
-                            case "ConstanciaDeCbu":
-                                fileConstanciaDeCbu = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileConstanciaDeCbu;
-                                break;
-                            case "HistorialLaboralAnses":
-                                fileHistorialLaboralAnses = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileHistorialLaboralAnses;
-                                break;
-                            case "HistorialLaboralOtrasCajas":
-                                fileHistorialLaboralOtrasCajas = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileHistorialLaboralOtrasCajas;
-                                break;
-                            case "HistorialLaboralOtrasCajasDos":
-                                fileHistorialLaboralOtrasCajasDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileHistorialLaboralOtrasCajasDos;
-                                break;
-                            case "BoletaDeAportes":
-                                fileBoletaDeAportes = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileBoletaDeAportes;
-                                break;
-                            case "BoletaDeAportesDos":
-                                fileBoletaDeAportesDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileBoletaDeAportesDos;
-                                break;
-                            case "AfipDatosPersonalesPagosOtros":
-                                fileAfipDatosPersonalesPagosOtros = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileAfipDatosPersonalesPagosOtros;
-                                break;
-                            case "AfipDatosPersonalesPagosOtrosDos":
-                                fileAfipDatosPersonalesPagosOtrosDos = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileAfipDatosPersonalesPagosOtrosDos;
-                                break;
-                            case "AfipDatosPersonalesPagosOtrosTres":
-                                fileAfipDatosPersonalesPagosOtrosTres = new DefaultStreamedContent(stream, APPLICATION_PDF, rs.getString("nombreDelDocumento"));
-                                fileAlmacenado = fileAfipDatosPersonalesPagosOtrosTres;
-                                break;
-
-                        }
-
                     }
-
                 }
-
-                con.close();
-                if (fileAlmacenado != null) {
-                    FacesMessage msg = new FacesMessage("Exito", "archivo " + nombre + " descargado exitosamente.");
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-
-                } else {
-                    FacesMessage msg = new FacesMessage("ERROR", "No existe archivo " + nombre + " para este nro de orden: " + orden);
-                    FacesContext.getCurrentInstance().addMessage(null, msg);
-                }
-
             } else {
                 FacesMessage msg = new FacesMessage("ERROR", "no se encontro " + nombre + " con ese nro de orden.");
                 FacesContext.getCurrentInstance().addMessage(null, msg);
             }
 
-        } catch (SQLException e) {
+        } catch (IOException | SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Fichero " + nombre + " no descargada");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
     }
 
     public String buscarNombreDeArchivoCronoDeAportes(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoCronoDeAportes", orden), () -> buscarNombreDeArchivoCronoDeAportesUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoCronoDeAportesUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentoscronodeaportes WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentoscronodeaportes WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo Crono. de aportes no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo Crono. de aportes para este expediente";
@@ -2181,25 +2233,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoCronoDeAportesDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoCronoDeAportesDos", orden), () -> buscarNombreDeArchivoCronoDeAportesDosUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoCronoDeAportesDosUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentoscronodeaportesdos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentoscronodeaportesdos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo Crono. de aportes dos no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo Crono. de aportes dos para este expediente";
@@ -2209,25 +2266,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoJPG(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoJPG", orden), () -> buscarNombreDeArchivoJPGUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoJPGUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage("ERROR", "Nombre del archivo JPG uno no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 1 para este expediente";
@@ -2238,9 +2300,10 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarFrenteDniParaExpSinCarpeta(String cuit) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarFrenteDniParaExpSinCarpeta", cuit), () -> buscarFrenteDniParaExpSinCarpetaUncached(cuit));
+    }
+
+    private String buscarFrenteDniParaExpSinCarpetaUncached(String cuit) {        String nombre = "";
 
         long cuitLong = 0;
 
@@ -2250,20 +2313,24 @@ public class FileDownloadBean implements Serializable {
 
         try {
             if (cuitLong != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM frenteDniExpSinCarpeta WHERE nroDeCuit = (?);");
-                ps.setLong(1, cuitLong);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM frenteDniExpSinCarpeta WHERE nroDeCuit = (?);")) {
+                        ps.setLong(1, cuitLong);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre frente dni para exp. sin carpeta no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe frente dni para este expediente sin carpeta";
@@ -2274,9 +2341,10 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarDorsoDniParaExpSinCarpeta(String cuit) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarDorsoDniParaExpSinCarpeta", cuit), () -> buscarDorsoDniParaExpSinCarpetaUncached(cuit));
+    }
+
+    private String buscarDorsoDniParaExpSinCarpetaUncached(String cuit) {        String nombre = "";
 
         long cuitLong = 0;
 
@@ -2286,20 +2354,24 @@ public class FileDownloadBean implements Serializable {
 
         try {
             if (cuitLong != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM dorsoDniExpSinCarpeta WHERE nroDeCuit = (?);");
-                ps.setLong(1, cuitLong);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM dorsoDniExpSinCarpeta WHERE nroDeCuit = (?);")) {
+                        ps.setLong(1, cuitLong);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo dorso dni para exp. sin carpeta no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe dorso dni para este expediente sin carpeta";
@@ -2310,25 +2382,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoJPGDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoJPGDos", orden), () -> buscarNombreDeArchivoJPGDosUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoJPGDosUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg2 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg2 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo JPG Dos no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 2 para este expediente";
@@ -2339,25 +2416,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoJPGTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoJPGTres", orden), () -> buscarNombreDeArchivoJPGTresUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoJPGTresUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg3 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg3 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo JPG Tres no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 3 para este expediente";
@@ -2368,25 +2450,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoJPGCuatro(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoJPGCuatro", orden), () -> buscarNombreDeArchivoJPGCuatroUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoJPGCuatroUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg4 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg4 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo JPG Cuatro no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 4 para este expediente";
@@ -2397,25 +2484,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoJPGCinco(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoJPGCinco", orden), () -> buscarNombreDeArchivoJPGCincoUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoJPGCincoUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg5 WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosjpg5 WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo JPG Cinco no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo 5 para este expediente";
@@ -2426,25 +2518,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoFrenteDni(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoFrenteDni", orden), () -> buscarNombreDeArchivoFrenteDniUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoFrenteDniUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosFrenteDni WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosFrenteDni WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo JPG uno no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo frente de dni";
@@ -2455,25 +2552,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoDorsoDni(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoDorsoDni", orden), () -> buscarNombreDeArchivoDorsoDniUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoDorsoDniUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosDorsoDni WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosDorsoDni WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo JPG uno no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo dorso de dni";
@@ -2484,25 +2586,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoDemanda(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoDemanda", orden), () -> buscarNombreDeArchivoDemandaUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoDemandaUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosDemandas WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosDemandas WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo Demanda no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo demanda";
@@ -2513,25 +2620,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoDemandaDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoDemandaDos", orden), () -> buscarNombreDeArchivoDemandaDosUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoDemandaDosUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosDemandasDos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosDemandasDos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo Demanda dos no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo demanda dos";
@@ -2542,38 +2654,33 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoOtraDocumentacion(int orden, int numeroDocumento) {
-        Connection con = null;
-        PreparedStatement ps = null;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoOtraDocumentacion", orden, numeroDocumento), () -> buscarNombreDeArchivoOtraDocumentacionUncached(orden, numeroDocumento));
+    }
+
+    private String buscarNombreDeArchivoOtraDocumentacionUncached(int orden, int numeroDocumento) {        String nombre = "";
 
         try {
             if (orden != 0 && numeroDocumento >= 1 && numeroDocumento <= 3) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?) AND numeroDocumento = (?);");
-                ps.setInt(1, orden);
-                ps.setInt(2, numeroDocumento);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?) AND numeroDocumento = (?);")) {
+                        ps.setInt(1, orden);
+                        ps.setInt(2, numeroDocumento);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }
+                        }
+                    }
                 }
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación " + numeroDocumento + " no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
-        } finally {
-            try {
-                if (ps != null) {
-                    ps.close();
-                }
-                if (con != null) {
-                    con.close();
-                }
-            } catch (SQLException e) {
-                // Manejar la excepción al cerrar la conexión
-                e.printStackTrace();
-            }
+            return "Error al consultar el documento";
         }
 
         if ("".equals(nombre)) {
@@ -2584,38 +2691,33 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoBluecorp(int orden, int numeroDocumento) {
-        Connection con = null;
-        PreparedStatement ps = null;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoBluecorp", orden, numeroDocumento), () -> buscarNombreDeArchivoBluecorpUncached(orden, numeroDocumento));
+    }
+
+    private String buscarNombreDeArchivoBluecorpUncached(int orden, int numeroDocumento) {        String nombre = "";
 
         try {
             if (orden != 0 && numeroDocumento >= 1 && numeroDocumento <= 3) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosliquidacionbluecorp WHERE nroDeOrden = (?) AND numeroDocumento = (?);");
-                ps.setInt(1, orden);
-                ps.setInt(2, numeroDocumento);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosliquidacionbluecorp WHERE nroDeOrden = (?) AND numeroDocumento = (?);")) {
+                        ps.setInt(1, orden);
+                        ps.setInt(2, numeroDocumento);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }
+                        }
+                    }
                 }
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación " + numeroDocumento + " no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
-        } finally {
-            try {
-                if (ps != null) {
-                    ps.close();
-                }
-                if (con != null) {
-                    con.close();
-                }
-            } catch (SQLException e) {
-                // Manejar la excepción al cerrar la conexión
-                e.printStackTrace();
-            }
+            return "Error al consultar el documento";
         }
 
         if ("".equals(nombre)) {
@@ -2626,25 +2728,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoBlueCorp(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoBlueCorp", orden), () -> buscarNombreDeArchivoBlueCorpUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoBlueCorpUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosLiquidacionBlueCorp WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosLiquidacionBlueCorp WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo liquidacionbluecorp uno no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para liquidacionbluecorp 1";
@@ -2655,25 +2762,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoBlueCorpDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoBlueCorpDos", orden), () -> buscarNombreDeArchivoBlueCorpDosUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoBlueCorpDosUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosLiquidacionBlueCorpDos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosLiquidacionBlueCorpDos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo liquidacionbluecorp 2 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para liquidacionbluecorp 2";
@@ -2684,25 +2796,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoBlueCorpTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoBlueCorpTres", orden), () -> buscarNombreDeArchivoBlueCorpTresUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoBlueCorpTresUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosLiquidacionBlueCorpTres WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosLiquidacionBlueCorpTres WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo liquidacionbluecorp 3 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para liquidacionbluecorp 3";
@@ -2713,25 +2830,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoOtraDocumentacion(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoOtraDocumentacion", orden), () -> buscarNombreDeArchivoOtraDocumentacionUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoOtraDocumentacionUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacion WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para Otra Documentación";
@@ -2742,25 +2864,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoOtraDocumentacionDos(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoOtraDocumentacionDos", orden), () -> buscarNombreDeArchivoOtraDocumentacionDosUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoOtraDocumentacionDosUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionDos WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionDos WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación Dos no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para Otra Documentación dos";
@@ -2771,25 +2898,30 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivoOtraDocumentacionTres(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoOtraDocumentacionTres", orden), () -> buscarNombreDeArchivoOtraDocumentacionTresUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoOtraDocumentacionTresUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionTres WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionTres WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación Tres no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para Otra Documentación Tres";
@@ -2798,27 +2930,32 @@ public class FileDownloadBean implements Serializable {
 
         }
     }
-    
+
     public String buscarNombreDeArchivoOtraDocumentacionCuatro(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoOtraDocumentacionCuatro", orden), () -> buscarNombreDeArchivoOtraDocumentacionCuatroUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoOtraDocumentacionCuatroUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionCuatro WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionCuatro WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación 4 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para Otra Documentación 4";
@@ -2827,27 +2964,32 @@ public class FileDownloadBean implements Serializable {
 
         }
     }
-    
+
     public String buscarNombreDeArchivoOtraDocumentacionCinco(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoOtraDocumentacionCinco", orden), () -> buscarNombreDeArchivoOtraDocumentacionCincoUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoOtraDocumentacionCincoUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionCinco WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionCinco WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación 5 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para Otra Documentación 5";
@@ -2856,27 +2998,32 @@ public class FileDownloadBean implements Serializable {
 
         }
     }
-    
+
     public String buscarNombreDeArchivoOtraDocumentacionSeis(int orden) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivoOtraDocumentacionSeis", orden), () -> buscarNombreDeArchivoOtraDocumentacionSeisUncached(orden));
+    }
+
+    private String buscarNombreDeArchivoOtraDocumentacionSeisUncached(int orden) {        String nombre = "";
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionSeis WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentosOtraDocumentacionSeis WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo otra documentación 6 no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para Otra Documentación 6";
@@ -2887,9 +3034,10 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreFrenteDniParaExpSinCarpeta(String cuit) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreFrenteDniParaExpSinCarpeta", cuit), () -> buscarNombreFrenteDniParaExpSinCarpetaUncached(cuit));
+    }
+
+    private String buscarNombreFrenteDniParaExpSinCarpetaUncached(String cuit) {        String nombre = "";
         long cuitLong = 0;
 
         if (!"0".equals(cuit) && cuit != null && !"".equals(cuit)) {
@@ -2898,20 +3046,24 @@ public class FileDownloadBean implements Serializable {
 
         try {
             if (!"0".equals(cuit)) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM frenteDniExpSinCarpeta WHERE nroDeCuit = (?);");
-                ps.setLong(1, cuitLong);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM frenteDniExpSinCarpeta WHERE nroDeCuit = (?);")) {
+                        ps.setLong(1, cuitLong);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo frente dni exp. sin Carpeta no enontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para exp. sin carpeta frente dni";
@@ -2923,9 +3075,10 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDorsoDniParaExpSinCarpeta(String cuit) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDorsoDniParaExpSinCarpeta", cuit), () -> buscarNombreDorsoDniParaExpSinCarpetaUncached(cuit));
+    }
+
+    private String buscarNombreDorsoDniParaExpSinCarpetaUncached(String cuit) {        String nombre = "";
         long cuitLong = 0;
 
         if (!"0".equals(cuit) && cuit != null && !"".equals(cuit)) {
@@ -2934,20 +3087,24 @@ public class FileDownloadBean implements Serializable {
 
         try {
             if (!"0".equals(cuit)) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM dorsoDniExpSinCarpeta WHERE nroDeCuit = (?);");
-                ps.setLong(1, cuitLong);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM dorsoDniExpSinCarpeta WHERE nroDeCuit = (?);")) {
+                        ps.setLong(1, cuitLong);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo dorso dni exp. sin Carpeta no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para dorso dni de exp. sin carpeta";
@@ -2959,26 +3116,31 @@ public class FileDownloadBean implements Serializable {
     }
 
     public String buscarNombreDeArchivo(int orden, String nombreDeArchivo) {
-        Connection con;
-        PreparedStatement ps;
-        String nombre = "";
+        return RequestCache.get(Arrays.asList("FileDownloadBean.buscarNombreDeArchivo", orden, nombreDeArchivo), () -> buscarNombreDeArchivoUncached(orden, nombreDeArchivo));
+    }
+
+    private String buscarNombreDeArchivoUncached(int orden, String nombreDeArchivo) {        String nombre = "";
 
         try {
             if (orden != 0) {
-                con = DAO.getConnection();
-                ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos" + nombreDeArchivo + " WHERE nroDeOrden = (?);");
-                ps.setInt(1, orden);
+                try (Connection con = DAO.getConnection()) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombreDelDocumento FROM documentos" + nombreDeArchivo + " WHERE nroDeOrden = (?);")) {
+                        ps.setInt(1, orden);
 
-                ResultSet rs = ps.executeQuery();
+                        try (ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    nombre = rs.getString(1);
+                            while (rs.next()) {
+                                nombre = rs.getString(1);
+                            }            }
+                    }
                 }
-                con.close();
             }
         } catch (SQLException e) {
+            DatabaseErrors.log("document.download", e);
+            FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, "Nombre del archivo " + nombreDeArchivo + " no encontrado");
             FacesContext.getCurrentInstance().addMessage(null, msg);
+            return "Error al consultar el documento";
         }
         if ("".equals(nombre)) {
             return "no existe archivo para " + nombreDeArchivo;
@@ -3009,7 +3171,7 @@ public class FileDownloadBean implements Serializable {
 
         return cantidad;
     }
-    
+
     public int cantidadArchivosBoletasDeAportes(int orden, String nombrearchivo, String nombrearchivo2) {
         int cantidad = 0; // Valor inicial
 
@@ -3030,7 +3192,7 @@ public class FileDownloadBean implements Serializable {
 
         return cantidad;
     }
-    
+
     public int cantidadArchivosDocumental(int orden, String nombrearchivo, String nombrearchivo2) {
         int cantidad = 0; // Valor inicial
 
@@ -3289,5 +3451,5 @@ public class FileDownloadBean implements Serializable {
 
         return cantidadPartidas;
     }
-    
-            }
+
+}

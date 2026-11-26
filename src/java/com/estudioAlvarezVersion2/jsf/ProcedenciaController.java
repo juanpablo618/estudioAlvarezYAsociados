@@ -114,10 +114,22 @@ public class ProcedenciaController implements Serializable {
     }
 
     public List<Procedencia> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ProcedenciaController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Procedencia> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Procedencia> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ProcedenciaController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Procedencia> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

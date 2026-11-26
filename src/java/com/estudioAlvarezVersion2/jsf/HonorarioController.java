@@ -235,10 +235,22 @@ public class HonorarioController implements Serializable {
     }
 
     public List<Honorario> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("HonorarioController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Honorario> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Honorario> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("HonorarioController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Honorario> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 
@@ -317,7 +329,13 @@ public class HonorarioController implements Serializable {
     }
     
     
-    public List<Honorario> getItemsBySelectedExp(int orden){
+    public List<Honorario> getItemsBySelectedExp(int orden) {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("HonorarioController.java.getItemsBySelectedExp", orden),
+                () -> getItemsBySelectedExpUncached(orden));
+    }
+
+    private List<Honorario> getItemsBySelectedExpUncached(int orden){
         
         if (items == null) {
             items = getFacade().findAll();

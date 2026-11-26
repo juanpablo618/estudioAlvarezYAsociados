@@ -232,10 +232,22 @@ public class ComunicacionController implements Serializable {
     }
 
     public List<Comunicacion> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ComunicacionController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Comunicacion> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Comunicacion> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("ComunicacionController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Comunicacion> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

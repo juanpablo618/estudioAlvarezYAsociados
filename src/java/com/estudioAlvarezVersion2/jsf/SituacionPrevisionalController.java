@@ -181,11 +181,11 @@ public class SituacionPrevisionalController implements Serializable {
     int yaAportados = mesesAportados.size();
     int faltantes   = Math.max(0, 360 - yaAportados);
 
-    List<YearMonth> sel27705 = meses27705.stream().sorted().limit(faltantes).toList();
+    List<YearMonth> sel27705 = meses27705.stream().sorted().limit(faltantes).collect(java.util.stream.Collectors.toList());
     faltantes -= sel27705.size();
 
     List<YearMonth> sel24476 = compraAportesConMoratoriaLey24476
-            ? meses24476.stream().sorted().limit(faltantes).toList()
+            ? meses24476.stream().sorted().limit(faltantes).collect(java.util.stream.Collectors.toList())
             : Collections.emptyList();
 
     int meses27705Usados = sel27705.size();
@@ -330,10 +330,22 @@ public class SituacionPrevisionalController implements Serializable {
     }
 
     public List<SituacionPrevisional> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("SituacionPrevisionalController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<SituacionPrevisional> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<SituacionPrevisional> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("SituacionPrevisionalController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<SituacionPrevisional> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 

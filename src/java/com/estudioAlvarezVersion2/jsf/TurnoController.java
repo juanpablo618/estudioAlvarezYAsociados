@@ -634,26 +634,23 @@ public class TurnoController implements Serializable {
     }
     
     public List<Turno> getItemsBySessionUser(String userNombreCompleto, String date) {
-        
-        List<Turno> cloned_list = getFacade().findByResponsable(userNombreCompleto);
-        
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("TurnoController.java.getItemsBySessionUser", userNombreCompleto, date),
+                () -> getItemsBySessionUserUncached(userNombreCompleto, date));
+    }
+
+    private List<Turno> getItemsBySessionUserUncached(String userNombreCompleto, String date) {
         setFechaParaFiltrar(date);
-        
-        List<Turno> resultados = new ArrayList<>();
-
-        for (Turno turno : cloned_list) {
-            if (turno.getDiaMesAnio().equals(date)) {
-                resultados.add(turno);
-            }
-        }
-        
-        // No es necesario ordenar la lista aquí, ya que la consulta en la base de datos ya está ordenada
-        //Collections.sort(resultados, new SortByDate());
-
-        return resultados;
+        return getFacade().findByResponsablesAndFecha(java.util.Collections.singleton(userNombreCompleto), date);
     }
     
     public List<Turno> getItemsByLeader(String userNombreCompleto, String dateStr) {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("TurnoController.java.getItemsByLeader", userNombreCompleto, dateStr),
+                () -> getItemsByLeaderUncached(userNombreCompleto, dateStr));
+    }
+
+    private List<Turno> getItemsByLeaderUncached(String userNombreCompleto, String dateStr) {
     
     Set<String> nombresEmpleados = new HashSet<>();
     // Mapa de líderes a sus respectivos empleados
@@ -695,21 +692,7 @@ public class TurnoController implements Serializable {
     }
 
         // Consulta a la base de datos
-    List<Turno> resultados = getFacade().findByResponsables(nombresEmpleados);
-
-    List<Turno> filtrados = new ArrayList<>();
-
-    for (Turno turno : resultados) {
-
-        if (turno.getDiaMesAnio().equals(dateStr)) {
-            filtrados.add(turno);
-        }
-    }
-
-    // Ordenar la lista
-    // Collections.sort(filtrados, new SortByDate());
-
-    return filtrados;
+    return getFacade().findByResponsablesAndFecha(nombresEmpleados, dateStr);
 }
 
     private void persist(PersistAction persistAction, String successMessage) {
@@ -802,10 +785,22 @@ public class TurnoController implements Serializable {
     }
 
     public List<Turno> getItemsAvailableSelectMany() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("TurnoController.java.getItemsAvailableSelectMany"),
+                () -> getItemsAvailableSelectManyUncached());
+    }
+
+    private List<Turno> getItemsAvailableSelectManyUncached() {
         return getFacade().findAll();
     }
 
     public List<Turno> getItemsAvailableSelectOne() {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("TurnoController.java.getItemsAvailableSelectOne"),
+                () -> getItemsAvailableSelectOneUncached());
+    }
+
+    private List<Turno> getItemsAvailableSelectOneUncached() {
         return getFacade().findAll();
     }
 
@@ -876,6 +871,12 @@ public class TurnoController implements Serializable {
     }
      
      public List<Turno> getItemsByOrder(Integer orden) {
+        return com.estudioAlvarezVersion2.jsf.util.RequestCache.get(
+                java.util.Arrays.asList("TurnoController.java.getItemsByOrder", orden),
+                () -> getItemsByOrderUncached(orden));
+    }
+
+    private List<Turno> getItemsByOrderUncached(Integer orden) {
         return getFacade().getItemsByOrder(orden);
     }
     

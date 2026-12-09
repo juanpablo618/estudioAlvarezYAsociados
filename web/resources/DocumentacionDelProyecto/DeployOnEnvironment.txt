@@ -20,3 +20,5 @@ Luego ir a la parte de gestor de despliegue dentro de jelastic y subir el archiv
 luego subir al environment el wat nuevo subido en la parte de cargas.
 
 si tuviera cambio de base de datos 1ro hay q hacer el cambio desde phpmyAdmin
+
+>scp EstudioAlvarezVersion2.war hercules@186.189.249.96:/home/hercules/

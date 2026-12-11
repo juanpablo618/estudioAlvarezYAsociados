@@ -13,6 +13,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -34,6 +35,8 @@ import javax.persistence.PersistenceContext;
 @Named("consultaController")
 @SessionScoped
 public class ConsultaController implements Serializable {
+    private static final String CREATE_DRAFT_KEY = ConsultaController.class.getName() + ".createDraft";
+
     @EJB
     private com.estudioAlvarezVersion2.jpacontroller.ConsultaFacade ejbFacade;
     
@@ -202,12 +205,21 @@ public class ConsultaController implements Serializable {
     }
     
     public Consulta prepareCreate() {
-        selected = new Consulta();
-        
-        initializeEmbeddableKey();
-        selected.setFechaDeAtencion(new Date());
-        selected.setEquipo("PREVISIONAL ADMINISTRATIVO");
-        return selected;
+        Consulta draft = new Consulta();
+        draft.setFechaDeAtencion(new Date());
+        draft.setEquipo("PREVISIONAL ADMINISTRATIVO");
+        createViewState().put(CREATE_DRAFT_KEY, draft);
+        return draft;
+    }
+
+    // The add dialog must not share the list's selection or another view's draft.
+    public Consulta getCreateDraft() {
+        Consulta draft = (Consulta) createViewState().get(CREATE_DRAFT_KEY);
+        return draft != null ? draft : prepareCreate();
+    }
+
+    private Map<String, Object> createViewState() {
+        return FacesContext.getCurrentInstance().getViewRoot().getViewMap();
     }
 
     public String getEstadoSeleccionadoEnTabla() {
@@ -230,46 +242,57 @@ public class ConsultaController implements Serializable {
     }
     
     public void create() {
-        if (selected.getNombre() != null) {
-            selected.setNombre(selected.getNombre().toUpperCase());
+        Consulta draft = (Consulta) createViewState().get(CREATE_DRAFT_KEY);
+        if (draft == null) {
+            JsfUtil.addErrorMessage("Volvé a abrir Nueva consulta antes de guardar.");
+            FacesContext.getCurrentInstance().validationFailed();
+            return;
+        }
+        if (draft.getNombre() != null) {
+            draft.setNombre(draft.getNombre().toUpperCase());
         }
 
-        if (selected.getApellido() != null) {
-            selected.setApellido(selected.getApellido().toUpperCase());
+        if (draft.getApellido() != null) {
+            draft.setApellido(draft.getApellido().toUpperCase());
         }
 
         String successMessage = "Consulta creada exitosamente";
 
-        if (selected.getTelefono() != null && !selected.getTelefono().trim().isEmpty() && isPhoneAlreadyRegistered(selected.getTelefono())) {
+        if (draft.getTelefono() != null && !draft.getTelefono().trim().isEmpty() && isPhoneAlreadyRegistered(draft.getTelefono())) {
             FacesMessage facesMsg = new FacesMessage(FacesMessage.SEVERITY_WARN,
                     "Este teléfono ya existe en otra consulta.",
                     "Se permite guardar múltiples consultas con el mismo teléfono.");
             FacesContext.getCurrentInstance().addMessage(null, facesMsg);
         }
 
-        if (selected.getCuit() != null && !selected.getCuit().trim().isEmpty() && isCuitAlreadyRegistered(selected.getCuit())) {
+        if (draft.getCuit() != null && !draft.getCuit().trim().isEmpty() && isCuitAlreadyRegistered(draft.getCuit())) {
             FacesMessage facesMsg = new FacesMessage(FacesMessage.SEVERITY_WARN,
                     "Este CUIT ya existe en otra consulta.",
                     "Se permite guardar múltiples consultas con el mismo CUIT.");
             FacesContext.getCurrentInstance().addMessage(null, facesMsg);
         }
 
-        persist(JsfUtil.PersistAction.CREATE, successMessage);
+        persist(draft, JsfUtil.PersistAction.CREATE, successMessage);
 
         if (!JsfUtil.isValidationFailed()) {
+            createViewState().remove(CREATE_DRAFT_KEY);
             items = null;    // Invalidate list of items to trigger re-query.
         }
     }
 
     
     private void persist(JsfUtil.PersistAction persistAction, String successMessage) {
-        if (selected != null) {
+        persist(selected, persistAction, successMessage);
+    }
+
+    private void persist(Consulta consulta, JsfUtil.PersistAction persistAction, String successMessage) {
+        if (consulta != null) {
             setEmbeddableKeys();
             try {
                 if (persistAction != JsfUtil.PersistAction.DELETE) {
-                    getFacade().edit(selected);
+                    getFacade().edit(consulta);
                 } else {
-                    getFacade().remove(selected);
+                    getFacade().remove(consulta);
                 }
                 JsfUtil.addSuccessMessage(successMessage);
             } catch (EJBException ex) {

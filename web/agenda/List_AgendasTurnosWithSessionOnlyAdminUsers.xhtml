@@ -305,9 +305,7 @@
                             <h:outputText value="ACCIONES"/>
                         </f:facet>
 
-                        <p:commandButton update=":growl,datalist" actionListener="#{agendaController.reagendarProximoDiaHabil()}"  class="linea btnKeyYellow"  icon="ui-icon-arrowthickstop-1-e" title="reagendar para proximo día hábil">
-                            <f:setPropertyActionListener value="#{item}" target="#{agendaController.selected}" />
-                        </p:commandButton>
+                        <p:commandButton update=":growl,datalist" action="#{agendaController.reagendarProximoDiaHabil(item)}"  class="linea btnKeyYellow"  icon="ui-icon-arrowthickstop-1-e" title="reagendar para proximo día hábil" process="@this" />
                         
                         <p:commandButton update=":growl,datalist" actionListener="#{agendaController.marcarComoRealizadaSi()}"  class="linea btnKeyGreen"  icon=" ui-icon-check" title="Marcar como realizado si">
                             <f:setPropertyActionListener value="#{item}" target="#{agendaController.selected}" />

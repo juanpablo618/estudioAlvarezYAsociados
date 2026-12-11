@@ -1182,7 +1182,11 @@ public class AgendaController implements Serializable {
                 && firstCalendar.get(Calendar.DAY_OF_YEAR) == secondCalendar.get(Calendar.DAY_OF_YEAR);
     }
     
-    public void marcarComoRealizadaSiAgendaPasada() {
+    public void marcarComoRealizadaSiAgendaPasada(Agenda agenda) {
+        if (!validarAgendaParaAccion(agenda)) {
+            return;
+        }
+        selectedAgendaPasada = agenda;
         selectedAgendaPasada.setRealizado(SI);
         this.updateAgendaPasada();
     }
@@ -1199,7 +1203,22 @@ public class AgendaController implements Serializable {
         solo que realizado = no
         3) fecha = 1 día hábil màs q la actual (seleccionada)    
     */
-    public void reagendarProximoDiaHabil() {
+    private boolean validarAgendaParaAccion(Agenda agenda) {
+        if (agenda != null && agenda.getIdAgenda() != null && agenda.getFecha() != null) {
+            return true;
+        }
+        FacesContext context = FacesContext.getCurrentInstance();
+        context.validationFailed();
+        context.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                "No se pudo identificar una agenda con fecha. Actualizá la lista e intentá nuevamente.", null));
+        return false;
+    }
+
+    public void reagendarProximoDiaHabil(Agenda agenda) {
+    if (!validarAgendaParaAccion(agenda)) {
+        return;
+    }
+    selected = agenda;
     selected.setRealizado("Reagendada");
     this.prepareReagendar(selected);
     

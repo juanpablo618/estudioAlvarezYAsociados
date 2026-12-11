@@ -589,11 +589,9 @@
 
 
                                             <p:commandButton class="linea btnKeyGreen"
-                                                             update=":ExpedienteViewDesdeAgendaForm:tabViewEditExpAdm:datalist3"
-                                                             actionListener="#{agendaController.marcarComoRealizadaSiAgendaPasada()}"
-                                                             icon=" ui-icon-check" title="Marcar como realizado si">
-                                                <f:setPropertyActionListener value="#{item}" target="#{agendaController.selectedAgendaPasada}" />
-                                            </p:commandButton>
+                                                             update=":growl,:ExpedienteViewDesdeAgendaForm:tabViewEditExpAdm:datalist3"
+                                                             action="#{agendaController.marcarComoRealizadaSiAgendaPasada(item)}"
+                                                             icon=" ui-icon-check" title="Marcar como realizado si" process="@this" />
 
                                             <p:commandButton class="linea btnDelete"
                                                              update=":ExpedienteViewDesdeAgendaForm:tabViewEditExpAdm:datalist3, message3"

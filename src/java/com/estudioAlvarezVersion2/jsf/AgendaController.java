@@ -1012,6 +1012,13 @@ public class AgendaController implements Serializable {
     }
 
     public void create(String nombre, String apellido, int orden) {
+        if (selected == null || selected.getFecha() == null) {
+            FacesContext context = FacesContext.getCurrentInstance();
+            context.validationFailed();
+            context.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "Seleccioná una fecha para la agenda.", null));
+            return;
+        }
         selected.setNombre(nombre);
         selected.setApellido(apellido);
         selected.setOrden(orden);

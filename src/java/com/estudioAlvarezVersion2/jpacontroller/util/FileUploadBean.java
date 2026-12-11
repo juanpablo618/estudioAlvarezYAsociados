@@ -35,6 +35,46 @@ public class FileUploadBean implements Serializable{
     private static final String ERROR_GUARDADO = " No se pudo guardar el archivo ";
     private static final String SUBIDO_CORRECTAMENTE__CON_NRO_DE__ORDEN = " subido correctamente. Con nro de Orden: ";
 
+    // A file that reaches this session's packet limit cannot fit once protocol
+    // metadata is added. The driver can still impose a lower effective limit.
+    private static void checkUploadSize(Connection connection, long bytes) throws SQLException, IOException {
+        if (bytes <= 0) {
+            return;
+        }
+        try (PreparedStatement query = connection.prepareStatement("SELECT @@session.max_allowed_packet");
+                ResultSet result = query.executeQuery()) {
+            if (result.next()) {
+                long limit = result.getLong(1);
+                if (limit > 0 && bytes >= limit) {
+                    throw new UploadSizeException();
+                }
+            }
+        }
+    }
+
+    private static final class UploadSizeException extends IOException {
+        private static final long serialVersionUID = 1L;
+    }
+
+    private static boolean reportUploadSizeFailure(Exception error) {
+        // Check both a wrapped connector exception and the server's SQL error.
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof UploadSizeException
+                    || "PacketTooBigException".equals(cause.getClass().getSimpleName())
+                    || (cause instanceof SQLException && ((SQLException) cause).getErrorCode() == 1153)) {
+                if (!(error instanceof UploadSizeException)) {
+                    DatabaseErrors.log("document.upload", error);
+                }
+                FacesContext context = FacesContext.getCurrentInstance();
+                context.validationFailed();
+                context.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR, ERROR,
+                        "El archivo excede el tamaño máximo de carga. Reducí el tamaño e intentá de nuevo."));
+                return true;
+            }
+        }
+        return false;
+    }
+
     private UploadedFile filePdf;
     private UploadedFile filePdfDos;
     private UploadedFile filePdfTres;
@@ -574,6 +614,7 @@ public class FileUploadBean implements Serializable{
                 fileCronoDeAportes.getContentType().equalsIgnoreCase("application/octet-stream")) {
 
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileCronoDeAportes.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentoscronodeaportes (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -604,6 +645,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileCronoDeAportes.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -623,6 +667,7 @@ public class FileUploadBean implements Serializable{
                 fileCronoDeAportesDos.getContentType().equalsIgnoreCase("application/octet-stream")) {
 
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileCronoDeAportesDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentoscronodeaportesdos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -653,6 +698,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileCronoDeAportesDos.getFileName().concat("; vuelva a intentarlo o contacte al administrador."));
@@ -670,6 +718,7 @@ public class FileUploadBean implements Serializable{
 
                 if(filePdf.getContentType().equalsIgnoreCase(APPLICATION_PDF) || filePdf.getContentType().equalsIgnoreCase(IMAGE_JPEG)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, filePdf.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -700,6 +749,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + filePdf.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -716,6 +768,7 @@ public class FileUploadBean implements Serializable{
 
                 if(filePdfDos.getContentType().equalsIgnoreCase(APPLICATION_PDF) || filePdfDos.getContentType().equalsIgnoreCase(IMAGE_JPEG)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, filePdfDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentos2 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -745,6 +798,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + filePdfDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -759,6 +815,7 @@ public class FileUploadBean implements Serializable{
 
                 if(filePdfTres.getContentType().equalsIgnoreCase(APPLICATION_PDF) || filePdfTres.getContentType().equalsIgnoreCase(IMAGE_JPEG)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, filePdfTres.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentos3 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -788,6 +845,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + filePdfTres.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -802,6 +862,7 @@ public class FileUploadBean implements Serializable{
 
                 if(filePdfCuatro.getContentType().equalsIgnoreCase(APPLICATION_PDF) || filePdfCuatro.getContentType().equalsIgnoreCase(IMAGE_JPEG)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, filePdfCuatro.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentos4 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -831,6 +892,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + filePdfCuatro.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -845,6 +909,7 @@ public class FileUploadBean implements Serializable{
 
                 if(filePdfCinco.getContentType().equalsIgnoreCase(APPLICATION_PDF) || filePdfCinco.getContentType().equalsIgnoreCase(IMAGE_JPEG)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, filePdfCinco.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentos5 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -874,6 +939,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + filePdfCinco.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -888,6 +956,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileDorsoDni.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileDorsoDni.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileDorsoDni.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosDorsoDni (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -922,6 +991,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileDorsoDni.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -937,6 +1009,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileFrenteDni.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileFrenteDni.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileFrenteDni.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosFrenteDni (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -971,6 +1044,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileFrenteDni.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1006,6 +1082,7 @@ public class FileUploadBean implements Serializable{
 
                 if (fileDemanda.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileDemanda.getContentType().equalsIgnoreCase(APPLICATION_PDF)) {
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileDemanda.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosDemandas (documento, nroDeOrden, nombreDelDocumento) "
                         + "VALUES (?, ?, ?) "
                         + "ON DUPLICATE KEY UPDATE "
@@ -1040,6 +1117,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileDemanda.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1055,6 +1135,7 @@ public class FileUploadBean implements Serializable{
 
                 if (fileDemandaDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileDemandaDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)) {
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileDemandaDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosDemandasDos (documento, nroDeOrden, nombreDelDocumento) "
                         + "VALUES (?, ?, ?) "
                         + "ON DUPLICATE KEY UPDATE "
@@ -1088,6 +1169,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileDemandaDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1121,6 +1205,7 @@ public class FileUploadBean implements Serializable{
             if (currentFile != null && numeroDocumento >= 1 && numeroDocumento <= 3) {
                 if (currentFile.getContentType().equalsIgnoreCase(IMAGE_JPEG) || currentFile.getContentType().equalsIgnoreCase(APPLICATION_PDF)) {
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, currentFile.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosOtraDocumentacion (documento, nroDeOrden, nombreDelDocumento, numeroDocumento) " +
                         "VALUES (?, ?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1154,6 +1239,9 @@ public class FileUploadBean implements Serializable{
                 }
             }
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + currentFile.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1168,6 +1256,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileOtraDocumentacion.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileOtraDocumentacion.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileOtraDocumentacion.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosOtraDocumentacion (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1202,6 +1291,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileOtraDocumentacion.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1217,6 +1309,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileOtraDocumentacionDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileOtraDocumentacionDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileOtraDocumentacionDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosOtraDocumentacionDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1251,6 +1344,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileOtraDocumentacionDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1266,6 +1362,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileOtraDocumentacionTres.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileOtraDocumentacionTres.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileOtraDocumentacionTres.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosOtraDocumentacionTres (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1300,6 +1397,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileOtraDocumentacionTres.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1315,6 +1415,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileOtraDocumentacionCuatro.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileOtraDocumentacionCuatro.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileOtraDocumentacionCuatro.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosOtraDocumentacionCuatro (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1349,6 +1450,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileOtraDocumentacionCuatro.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1364,6 +1468,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileOtraDocumentacionCinco.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileOtraDocumentacionCinco.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileOtraDocumentacionCinco.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosOtraDocumentacionCinco (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1398,6 +1503,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileOtraDocumentacionCinco.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1413,6 +1521,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileOtraDocumentacionSeis.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileOtraDocumentacionSeis.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileOtraDocumentacionSeis.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosOtraDocumentacionSeis (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1447,6 +1556,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileOtraDocumentacionSeis.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1463,6 +1575,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileHistorialLaboralAnses.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileHistorialLaboralAnses.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileHistorialLaboralAnses.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosHistorialLaboralAnses (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1496,6 +1609,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileHistorialLaboralAnses.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1512,6 +1628,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileHistorialLaboralOtrasCajas.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileHistorialLaboralOtrasCajas.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileHistorialLaboralOtrasCajas.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosHistorialLaboralOtrasCajas (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1545,6 +1662,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileHistorialLaboralOtrasCajas.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1561,6 +1681,7 @@ public class FileUploadBean implements Serializable{
                 if(fileHistorialLaboralOtrasCajasDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) ||
                 fileHistorialLaboralOtrasCajasDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileHistorialLaboralOtrasCajasDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosHistorialLaboralOtrasCajasDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1594,6 +1715,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileHistorialLaboralOtrasCajasDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1609,6 +1733,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileBoletaDeAportes.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileBoletaDeAportes.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileBoletaDeAportes.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosBoletaDeAportes (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1642,6 +1767,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileBoletaDeAportes.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1657,6 +1785,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileDocumental.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileDocumental.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileDocumental.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosDocumental (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1690,6 +1819,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileBoletaDeAportes.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1706,6 +1838,7 @@ public class FileUploadBean implements Serializable{
                 if(fileBoletaDeAportesDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) ||
                 fileBoletaDeAportesDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileBoletaDeAportesDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosBoletaDeAportesDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1739,6 +1872,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileBoletaDeAportesDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1755,6 +1891,7 @@ public class FileUploadBean implements Serializable{
                 if(fileDocumentalDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) ||
                 fileDocumentalDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileDocumentalDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosDocumentalDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1788,6 +1925,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileDocumentalDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1804,6 +1944,7 @@ public class FileUploadBean implements Serializable{
                 if(fileAfipDatosPersonalesPagosOtros.getContentType().equalsIgnoreCase(IMAGE_JPEG) ||
                 fileAfipDatosPersonalesPagosOtros.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileAfipDatosPersonalesPagosOtros.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosAfipDatosPersonalesPagosOtros (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1837,6 +1978,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileAfipDatosPersonalesPagosOtros.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1853,6 +1997,7 @@ public class FileUploadBean implements Serializable{
                 if(fileAfipDatosPersonalesPagosOtrosDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) ||
                 fileAfipDatosPersonalesPagosOtrosDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileAfipDatosPersonalesPagosOtrosDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosAfipDatosPersonalesPagosOtrosDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1886,6 +2031,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileAfipDatosPersonalesPagosOtrosDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1902,6 +2050,7 @@ public class FileUploadBean implements Serializable{
                 if(fileAfipDatosPersonalesPagosOtrosTres.getContentType().equalsIgnoreCase(IMAGE_JPEG) ||
                 fileAfipDatosPersonalesPagosOtrosTres.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileAfipDatosPersonalesPagosOtrosTres.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosAfipDatosPersonalesPagosOtrosTres (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1935,6 +2084,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileAfipDatosPersonalesPagosOtrosTres.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -1951,6 +2103,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileCartaPoder.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileCartaPoder.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileCartaPoder.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosCartaPoder (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -1985,6 +2138,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileCartaPoder.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2000,6 +2156,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileCartaPoderDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileCartaPoderDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileCartaPoderDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosCartaPoderDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2034,6 +2191,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileCartaPoderDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2049,6 +2209,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileExpAdministrativo.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileExpAdministrativo.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileExpAdministrativo.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosExpAdministrativo (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2083,6 +2244,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileExpAdministrativo.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2098,6 +2262,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileExpAdministrativoDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileExpAdministrativoDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileExpAdministrativoDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosExpAdministrativoDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2132,6 +2297,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileExpAdministrativoDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2195,6 +2363,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileParaSubir.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileParaSubir.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileParaSubir.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentos"+nombre+" (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2229,9 +2398,12 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
-            FacesMessage msg = new FacesMessage(ERROR, " Fichero demasiado grande; vuelva a intentarlo o contacte al administrador.");
+            FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileParaSubir.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
             FacesContext.getCurrentInstance().addMessage(null, msg);
         }
 
@@ -2251,6 +2423,7 @@ public class FileUploadBean implements Serializable{
 
                 if(frenteDniExpSinCarpeta.getContentType().equalsIgnoreCase(IMAGE_JPEG) || frenteDniExpSinCarpeta.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, frenteDniExpSinCarpeta.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO frenteDniExpSinCarpeta (documento, nroDeCuit, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2285,6 +2458,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + frenteDniExpSinCarpeta.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2308,6 +2484,7 @@ public class FileUploadBean implements Serializable{
 
                 if(dorsoDniExpSinCarpeta.getContentType().equalsIgnoreCase(IMAGE_JPEG) || dorsoDniExpSinCarpeta.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, dorsoDniExpSinCarpeta.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO dorsoDniExpSinCarpeta (documento, nroDeCuit, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2342,6 +2519,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + dorsoDniExpSinCarpeta.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2357,6 +2537,7 @@ public class FileUploadBean implements Serializable{
 
                 if(file.getContentType().equalsIgnoreCase(IMAGE_JPEG) || file.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, file.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosjpg (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2391,6 +2572,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + file.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2406,6 +2590,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosjpg2 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2440,6 +2625,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2455,6 +2643,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileTres.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileTres.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileTres.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosjpg3 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2489,6 +2678,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileTres.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2504,6 +2696,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileCuatro.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileCuatro.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileCuatro.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosjpg4 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2538,6 +2731,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileCuatro.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2553,6 +2749,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileCinco.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileCinco.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileCinco.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosjpg5 (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2587,6 +2784,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileCinco.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2602,6 +2802,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileLiquidacionBlueCorp.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileLiquidacionBlueCorp.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileLiquidacionBlueCorp.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosLiquidacionBlueCorp (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2636,6 +2837,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileLiquidacionBlueCorp.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2651,6 +2855,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileLiquidacionBlueCorpDos.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileLiquidacionBlueCorpDos.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileLiquidacionBlueCorpDos.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosLiquidacionBlueCorpDos (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2685,6 +2890,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileLiquidacionBlueCorpDos.getFileName() + "; vuelva a intentarlo o contacte al administrador.");
@@ -2700,6 +2908,7 @@ public class FileUploadBean implements Serializable{
 
                 if(fileLiquidacionBlueCorpTres.getContentType().equalsIgnoreCase(IMAGE_JPEG) || fileLiquidacionBlueCorpTres.getContentType().equalsIgnoreCase(APPLICATION_PDF)){
                     try (Connection con = DAO.getConnection()) {
+                        checkUploadSize(con, fileLiquidacionBlueCorpTres.getSize());
                         try (PreparedStatement ps = con.prepareStatement("INSERT INTO documentosLiquidacionBlueCorpTres (documento, nroDeOrden, nombreDelDocumento) " +
                         "VALUES (?, ?, ?) " +
                         "ON DUPLICATE KEY UPDATE " +
@@ -2734,6 +2943,9 @@ public class FileUploadBean implements Serializable{
             }
 
         } catch (IOException | SQLException e) {
+            if (reportUploadSizeFailure(e)) {
+                return;
+            }
             DatabaseErrors.log("document.upload", e);
             FacesContext.getCurrentInstance().validationFailed();
             FacesMessage msg = new FacesMessage(ERROR, ERROR_GUARDADO + fileLiquidacionBlueCorpTres.getFileName() + "; vuelva a intentarlo o contacte al administrador.");

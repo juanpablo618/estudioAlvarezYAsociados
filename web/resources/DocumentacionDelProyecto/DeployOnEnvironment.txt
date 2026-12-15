@@ -21,4 +21,13 @@ luego subir al environment el wat nuevo subido en la parte de cargas.
 
 si tuviera cambio de base de datos 1ro hay q hacer el cambio desde phpmyAdmin
 
->scp EstudioAlvarezVersion2.war hercules@186.189.249.96:/home/hercules/
+Hércules: verificar el WAR completo antes de desplegar
+
+1. En la máquina de build, guardar el SHA-256 que devuelve este control:
+   python3 scripts/check_war.py dist/EstudioAlvarezVersion2.war
+2. Transferir ese WAR a una ubicación de preparación y esperar que scp termine.
+3. En el destino, con el script del repositorio disponible, sustituir HASH_ORIGINAL por el valor del paso 1:
+   python3 scripts/check_war.py /home/hercules/EstudioAlvarezVersion2.war --sha256 HASH_ORIGINAL
+4. Continuar con el despliegue habitual solo si ambos controles terminan con código 0. Si falla cualquiera, no desplegar ese archivo; volver a construir o transferir y repetir los controles.
+
+El control solo lee archivos: valida el ZIP y el CRC de sus entradas, comprueba WEB-INF/web.xml y compara el SHA-256 si se indica. No despliega ni reemplaza las pruebas de la aplicación.

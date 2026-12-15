@@ -886,11 +886,9 @@
 
                                         <p:commandButton class="linea btnKeyGreen"
                                                          update=":growl,:ExpedienteJudicialEditForm:tabViewEditExpJudicialEditForm:datalist4"
-                                                         actionListener="#{agendaController.marcarComoRealizadaSiAgendaPasada()}"
+                                                         action="#{agendaController.marcarComoRealizadaSiAgendaPasada(item)}"
                                                          icon="ui-icon-check"
-                                                         title="Marcar como realizado si">
-                                            <f:setPropertyActionListener value="#{item}" target="#{agendaController.selectedAgendaPasada}" />
-                                        </p:commandButton>
+                                                         title="Marcar como realizado si" process="@this" />
 
                                         <p:commandButton class="linea btnDelete"
                                                          update=":growl,:ExpedienteJudicialEditForm:tabViewEditExpJudicialEditForm:datalist4, message5"

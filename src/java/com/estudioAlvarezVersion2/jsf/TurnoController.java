@@ -672,7 +672,7 @@ public class TurnoController implements Serializable {
         "Ezequiel Brener", "Camila A Ruiz Diaz", "Amparo Alanis Toledo", "Maria Jose Alaye",
         "Catalina Povarchik", "María Paz Bolinaga", "Camila Paez"});
     lideresEmpleadosMap.put("Ayelen Brizzio", new String[]{
-        "Emilse Ferreyra", "Catalina Povarchik", "Pilar Boglione", "Natali D Agostino",});
+        "Emilse  Ferreyra", "Catalina Povarchik", "Pilar Boglione", "Natali D Agostino",});
     
     //hago esto para q naty pueda ver las agendas y turnos de otras personas
     lideresEmpleadosMap.put("Natali D Agostino", new String[]{

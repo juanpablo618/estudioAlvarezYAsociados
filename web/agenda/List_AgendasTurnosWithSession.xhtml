@@ -143,9 +143,7 @@
                             <f:setPropertyActionListener value="#{item}" target="#{turnoController.selected}" />
                         </p:commandButton>
 
-                        <p:commandButton update=":growl,datalist" actionListener="#{turnoController.marcarComoRealizadaSi()}"  class="linea btnKeyGreen"  icon=" ui-icon-check" title="Marcar como realizado si">
-                            <f:setPropertyActionListener value="#{item}" target="#{turnoController.selected}" />
-                        </p:commandButton>
+                        <p:commandButton process="@this" update=":growl :TurnoListForm:datalist" action="#{turnoController.marcarComoRealizadaSi(item)}" class="linea btnKeyGreen" icon=" ui-icon-check" title="Marcar como realizado si" />
 
                         <p:commandButton class="linea btnDelete" update=":growl,datalist, message"  oncomplete="PF('turnosTable').clearFilters()"  actionListener="#{turnoController.destroy}"  icon="ui-icon-trash" title="Eliminar">
                             <f:setPropertyActionListener value="#{item}" target="#{turnoController.selected}" />

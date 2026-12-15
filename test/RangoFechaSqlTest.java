@@ -1,7 +1,3 @@
-git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
-git: error: couldn't create cache file '/tmp/xcrun_db-rjygQDmi' (errno=Operation not permitted)
-git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
-git: error: couldn't create cache file '/tmp/xcrun_db-OP9JEsEU' (errno=Operation not permitted)
 import com.estudioAlvarezVersion2.jsf.util.RangoFechaSql;
 import java.time.LocalDate;
 import java.time.ZoneId;

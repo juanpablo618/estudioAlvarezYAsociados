@@ -4,6 +4,7 @@ package com.estudioAlvarezVersion2.jsf;
 import com.estudioAlvarezVersion2.jpa.Consulta;
 import com.estudioAlvarezVersion2.jpacontroller.ConsultaFacade;
 import com.estudioAlvarezVersion2.jsf.util.JsfUtil;
+import com.estudioAlvarezVersion2.jsf.util.RangoFechaSql;
 
 
 import java.io.Serializable;
@@ -230,6 +231,12 @@ public class ConsultaController implements Serializable {
     }
     
     public void create() {
+        if (!RangoFechaSql.admite(selected == null ? null : selected.getFechaDeNacimiento())) {
+            FacesContext.getCurrentInstance().validationFailed();
+            JsfUtil.addErrorMessage("Revisá la fecha de nacimiento: el año debe tener cuatro dígitos.");
+            return;
+        }
+
         if (selected.getNombre() != null) {
             selected.setNombre(selected.getNombre().toUpperCase());
         }
@@ -306,6 +313,12 @@ public class ConsultaController implements Serializable {
     }
     
     public void update() {
+        if (!RangoFechaSql.admite(selected == null ? null : selected.getFechaDeNacimiento())) {
+            FacesContext.getCurrentInstance().validationFailed();
+            JsfUtil.addErrorMessage("Revisá la fecha de nacimiento: el año debe tener cuatro dígitos.");
+            return;
+        }
+
 
          persist(JsfUtil.PersistAction.UPDATE, "Consulta actualizada exitosamente");
     }

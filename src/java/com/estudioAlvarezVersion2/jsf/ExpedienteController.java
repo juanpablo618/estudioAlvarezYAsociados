@@ -10,6 +10,7 @@ import com.estudioAlvarezVersion2.jpa.EventoDeCausasJudiciales;
 import com.estudioAlvarezVersion2.jpa.FechasRestringidas;
 import com.estudioAlvarezVersion2.jpa.Turno;
 import com.estudioAlvarezVersion2.jsf.util.JsfUtil;
+import com.estudioAlvarezVersion2.jsf.util.RangoFechaSql;
 import com.estudioAlvarezVersion2.jsf.util.JsfUtil.PersistAction;
 import com.estudioAlvarezVersion2.jpacontroller.ExpedienteFacade;
 import com.estudioAlvarezVersion2.jpacontroller.util.ExpedienteUtils;
@@ -1661,6 +1662,12 @@ public class ExpedienteController implements Serializable {
 
 
     public void cambiarConsultaAExpAdm(Consulta consultaSelected) {
+        if (!RangoFechaSql.admite(consultaSelected.getFechaDeNacimiento())) {
+            FacesContext.getCurrentInstance().validationFailed();
+            JsfUtil.addErrorMessage("Revisá la fecha de nacimiento: el año debe tener cuatro dígitos.");
+            return;
+        }
+
         FacesContext context = FacesContext.getCurrentInstance();
         ConsultaController consultaControllerBean = context.getApplication().evaluateExpressionGet(context, "#{consultaController}", ConsultaController.class);
 
@@ -1735,7 +1742,7 @@ public class ExpedienteController implements Serializable {
         expAInsertar.setApoderado(consultaSelected.getApoderado());
         expAInsertar.setComunicaciones(consultaSelected.getComunicaciones());
         expAInsertar.setFechaDeAtencion(consultaSelected.getFechaDeAtencion());
-        expAInsertar.setFechaDeAltaDeExpediente(fechaAntigua);
+        expAInsertar.setFechaDeAltaDeExpediente(new Date());
         expAInsertar.setConvenioDeHonorarios(consultaSelected.getConvenioDeHonorarios());
         expAInsertar.setPoderFirmado(consultaSelected.getPoderFirmado());
         expAInsertar.setTipo(consultaSelected.getTipo());

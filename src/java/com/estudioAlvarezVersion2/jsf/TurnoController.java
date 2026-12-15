@@ -315,9 +315,22 @@ public class TurnoController implements Serializable {
         return ejbFacade;
     }
     
-    public void marcarComoRealizadaSi() {
+    public void marcarComoRealizadaSi(Turno turno) {
+        if (turno == null || turno.getIdTurno() == null) {
+            JsfUtil.addErrorMessage("No se encontró el turno. Actualice el listado e intente nuevamente.");
+            return;
+        }
+        if (turno.getHoraYDia() == null) {
+            JsfUtil.addErrorMessage("El turno no tiene día y hora.");
+            return;
+        }
+        if (rejectNonWorkingDay(turno.getHoraYDia())) {
+            return;
+        }
+
+        selected = turno;
         selected.setRealizado(SI);
-        this.update();
+        persist(PersistAction.UPDATE, ResourceBundle.getBundle("/Bundle").getString("TurnoUpdated"));
     }
     
     public void marcarComoRealizadoSiTurnoPasado() {

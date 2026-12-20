@@ -138,7 +138,7 @@
                                     <p:selectOneMenu  id="sexo" value="#{expedienteController.selected.sexo}" >
                                         <f:selectItem itemLabel="Masculino" itemValue="masculino" />
                                         <f:selectItem itemLabel="Femenino" itemValue="Femenino" />
-                                        <p:ajax update="inputPanelCantHijos" />
+                                        <p:ajax update="hijosPersonales" />
                                     </p:selectOneMenu>
                                     <p:outputLabel value="Nacionalidad:" for="nacionalidad" />
                                     <p:selectOneMenu id="nacionalidad" value="#{expedienteController.selected.nacionalidad}"  >
@@ -163,22 +163,24 @@
                                         <p:inputTextarea rendered="#{expedienteController.selected.estadoCivil == 'CASADO' or expedienteController.selected.estadoCivil == 'SEPARADO DE HECHO' or expedienteController.selected.estadoCivil == 'DIVORCIADO' or expedienteController.selected.estadoCivil == 'VIUDO'}" value="#{expedienteController.selected.datosDelConyuge}" />
                                     </h:panelGrid>
 
-                                    <h:panelGrid  id="inputPanelCantHijos"
-                                                  columns="1"
-                                                  cellpadding="0"
-                                                  style="width:100%; border-collapse:separate; border-spacing:0 10px;" >
-                                        <p:outputLabel value="Número total de Hijos:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
-                                        <p:inputText rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijos}" />
+                                    <h:panelGroup id="hijosPersonales" layout="block" style="display: contents;">
+                                        <h:panelGrid  id="inputPanelCantHijos" rendered="#{not expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}"
+                                                      columns="1"
+                                                      cellpadding="0"
+                                                      style="width:100%; border-collapse:separate; border-spacing:0 10px;" >
+                                            <p:outputLabel value="Número total de Hijos:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
+                                            <p:inputText rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijos}" />
 
-                                        <p:outputLabel value="Hijos con discapacidad:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
-                                        <p:inputText rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijosConDiscapacidad}" />
+                                            <p:outputLabel value="Hijos con discapacidad:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
+                                            <p:inputText rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijosConDiscapacidad}" />
 
-                                        <p:outputLabel value="Hijos adoptivos:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
-                                        <p:inputText    rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijosAdoptivos}" />
+                                            <p:outputLabel value="Hijos adoptivos:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
+                                            <p:inputText    rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijosAdoptivos}" />
 
-                                        <p:outputLabel value="Hijos por los que percibió AUH:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
-                                        <p:inputText rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijosPercibioAuh}" />
-                                    </h:panelGrid>
+                                            <p:outputLabel value="Hijos por los que percibió AUH:" rendered="#{expedienteController.selected.sexo == 'Femenino'}" />
+                                            <p:inputText rendered="#{expedienteController.selected.sexo == 'Femenino'}" value="#{expedienteController.selected.cantidadDeHijosPercibioAuh}" />
+                                        </h:panelGrid>
+                                    </h:panelGroup>
                                 </div>
 
                                 <div class="columna">
@@ -236,67 +238,74 @@
                                         <f:selectItem itemLabel="Si" itemValue="Si" />
                                         <f:selectItem itemLabel="No" itemValue="No" />
                                     </p:selectOneMenu>
-                                    <p:outputLabel  value="Tiene inscripción AUT/MT: " for="inscripcionAut" />
-                                    <p:selectOneMenu   id="inscripcionAut" value="#{expedienteController.selected.inscripcionAut}" >
-                                        <f:selectItem itemLabel="SI" itemValue="SI" />
-                                        <f:selectItem itemLabel="NO" itemValue="NO" />
-                                    </p:selectOneMenu>
+                                    <h:panelGroup id="registroPrevisionalLegacy" layout="block" style="display: contents;">
+                                        <h:panelGroup layout="block" style="display: contents;" rendered="#{not expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
+                                            <p:outputLabel  value="Tiene inscripción AUT/MT: " for="inscripcionAut" />
+                                            <p:selectOneMenu   id="inscripcionAut" value="#{expedienteController.selected.inscripcionAut}" >
+                                                <f:selectItem itemLabel="SI" itemValue="SI" />
+                                                <f:selectItem itemLabel="NO" itemValue="NO" />
+                                            </p:selectOneMenu>
 
-                                    <p:outputLabel  value="Posible Reclamo ART: " for="reclamoArt" />
-                                    <p:selectOneMenu id="reclamoArt" value="#{expedienteController.selected.reclamoArt}" >
-                                        <f:selectItem itemLabel="SI" itemValue="SI" />
-                                        <f:selectItem itemLabel="NO" itemValue="NO" />
-                                    </p:selectOneMenu>
-
+                                            <p:outputLabel  value="Posible Reclamo ART: " for="reclamoArt" />
+                                            <p:selectOneMenu id="reclamoArt" value="#{expedienteController.selected.reclamoArt}" >
+                                                <f:selectItem itemLabel="SI" itemValue="SI" />
+                                                <f:selectItem itemLabel="NO" itemValue="NO" />
+                                            </p:selectOneMenu>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
                                     <p:outputLabel value="Expediente físico:" for="fisico" style="font-weight: bold" />
                                     <p:selectOneMenu id="fisico" value="#{expedienteController.selected.fisico}">
                                         <f:selectItem itemLabel="NO" itemValue="NO" />
                                         <f:selectItem itemLabel="SI" itemValue="SI" />
                                     </p:selectOneMenu>
 
-                                    <p:outputLabel value="Cobra Beneficio" for="cobraBeneficio"  />
-                                    <p:selectOneMenu  id="cobraBeneficio" value="#{expedienteController.selected.cobraBeneficio}" editable="false">
-                                        <f:selectItem itemLabel="NO" itemValue="NO" />
-                                        <f:selectItem itemLabel="SI" itemValue="SI" />
-                                        <p:ajax update="inputTipoDeBeneficio" />
-                                    </p:selectOneMenu>
+                                    <h:panelGroup id="aportesLegacy" layout="block" style="display: contents;">
+                                        <h:panelGroup layout="block" style="display: contents;" rendered="#{not expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
+                                            <p:outputLabel value="Cobra Beneficio" for="cobraBeneficio"  />
+                                            <p:selectOneMenu  id="cobraBeneficio" value="#{expedienteController.selected.cobraBeneficio}" editable="false">
+                                                <f:selectItem itemLabel="NO" itemValue="NO" />
+                                                <f:selectItem itemLabel="SI" itemValue="SI" />
+                                                <p:ajax update="inputTipoDeBeneficio" />
+                                            </p:selectOneMenu>
 
-                                    <h:panelGrid id="inputTipoDeBeneficio" columns="1"
-                                                 cellpadding="0"
-                                                 style="width:100%; border-collapse:separate; ">
-                                        <p:outputLabel rendered="#{expedienteController.selected.cobraBeneficio == 'SI'}" value="Tipo de Beneficio:" for="tipoDeBeneficio"  />
-                                        <p:inputText rendered="#{expedienteController.selected.cobraBeneficio == 'SI'}" id="tipoDeBeneficio" value="#{expedienteController.selected.tipoDeBeneficio}" title="tipoDeBeneficio"/>
+                                            <h:panelGrid id="inputTipoDeBeneficio" columns="1"
+                                                         cellpadding="0"
+                                                         style="width:100%; border-collapse:separate; ">
+                                                <p:outputLabel rendered="#{expedienteController.selected.cobraBeneficio == 'SI'}" value="Tipo de Beneficio:" for="tipoDeBeneficio"  />
+                                                <p:inputText rendered="#{expedienteController.selected.cobraBeneficio == 'SI'}" id="tipoDeBeneficio" value="#{expedienteController.selected.tipoDeBeneficio}" title="tipoDeBeneficio"/>
 
-                                    </h:panelGrid>
-                                    <p:outputLabel value="Tiene aportes: "   />
-                                    <p:selectOneMenu  id="aportes" value="#{expedienteController.selected.aportes}" >
-                                        <f:selectItem itemLabel="NO" itemValue="NO" />
-                                        <f:selectItem itemLabel="SI" itemValue="SI" />
-                                        <p:ajax update="inputAportes" />
-                                    </p:selectOneMenu>
+                                            </h:panelGrid>
+                                            <p:outputLabel value="Tiene aportes: "   />
+                                            <p:selectOneMenu  id="aportes" value="#{expedienteController.selected.aportes}" >
+                                                <f:selectItem itemLabel="NO" itemValue="NO" />
+                                                <f:selectItem itemLabel="SI" itemValue="SI" />
+                                                <p:ajax update="inputAportes" />
+                                            </p:selectOneMenu>
 
-                                    <h:panelGrid id="inputAportes" columns="1"
-                                                 cellpadding="0"
-                                                 style="width:100%; border-collapse:separate; "  >
-                                        <p:outputLabel rendered="#{expedienteController.selected.aportes == 'SI'}" value="detalle de aportes:" for="detalleDeAportes" />
-                                        <p:inputTextarea rendered="#{expedienteController.selected.aportes == 'SI'}" rows="5"  autoResize="false"  id="detalleDeAportes" value="#{expedienteController.selected.detalleDeAportes}" title="detalle de aportes"/>
+                                            <h:panelGrid id="inputAportes" columns="1"
+                                                         cellpadding="0"
+                                                         style="width:100%; border-collapse:separate; "  >
+                                                <p:outputLabel rendered="#{expedienteController.selected.aportes == 'SI'}" value="detalle de aportes:" for="detalleDeAportes" />
+                                                <p:inputTextarea rendered="#{expedienteController.selected.aportes == 'SI'}" rows="5"  autoResize="false"  id="detalleDeAportes" value="#{expedienteController.selected.detalleDeAportes}" title="detalle de aportes"/>
 
-                                        <p:outputLabel rendered="#{expedienteController.selected.aportes == 'SI'}" value="Esta trabajando actualmente? : " for="trabajando" />
+                                                <p:outputLabel rendered="#{expedienteController.selected.aportes == 'SI'}" value="Esta trabajando actualmente? : " for="trabajando" />
 
-                                        <p:selectOneMenu rendered="#{expedienteController.selected.aportes == 'SI'}"  id="trabajando" value="#{expedienteController.selected.trabajando}" >
-                                            <f:selectItem itemLabel="NO" itemValue="NO" />
-                                            <f:selectItem itemLabel="SI" itemValue="SI" />
-                                            <p:ajax update="inputObraSocial" />
-                                        </p:selectOneMenu>
+                                                <p:selectOneMenu rendered="#{expedienteController.selected.aportes == 'SI'}"  id="trabajando" value="#{expedienteController.selected.trabajando}" >
+                                                    <f:selectItem itemLabel="NO" itemValue="NO" />
+                                                    <f:selectItem itemLabel="SI" itemValue="SI" />
+                                                    <p:ajax update="inputObraSocial" />
+                                                </p:selectOneMenu>
 
-                                    </h:panelGrid  >
-                                    <h:panelGrid id="inputObraSocial" columns="1"
-                                                 cellpadding="0"
-                                                 style="width:100%; border-collapse:separate;">
-                                        <p:outputLabel rendered="#{expedienteController.selected.trabajando == 'SI'}" value="Obra social: " for="obraSocial" />
-                                        <p:inputText rendered="#{expedienteController.selected.trabajando == 'SI'}" id="obraSocial" value="#{expedienteController.selected.obraSocial}" title="obraSocial"/>
+                                            </h:panelGrid  >
+                                            <h:panelGrid id="inputObraSocial" columns="1"
+                                                         cellpadding="0"
+                                                         style="width:100%; border-collapse:separate;">
+                                                <p:outputLabel rendered="#{expedienteController.selected.trabajando == 'SI'}" value="Obra social: " for="obraSocial" />
+                                                <p:inputText rendered="#{expedienteController.selected.trabajando == 'SI'}" id="obraSocial" value="#{expedienteController.selected.obraSocial}" title="obraSocial"/>
 
-                                    </h:panelGrid>
+                                            </h:panelGrid>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
 
                                 </div>
                                 <div  class="columna">
@@ -356,10 +365,14 @@
                                 <p:tooltip for="iconoEXP" value="Datos del expediente" />
 
                             </f:facet>
-                            <div class="datosexpediente">
+                            <h:panelGroup id="datosDelExpediente" layout="block" styleClass="datosexpediente">
+                                <h:panelGroup layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? 'display: flex; flex-direction: column; gap: 10px;' : 'display: contents;'}">
                                 <div class="columna">
                                     <p:outputLabel value="Tipo de Expediente"  for="tipoDeExpediente"  class="float-l"/>
-                                    <p:selectOneMenu id="tipoDeExpediente"  value="#{expedienteController.selected.tipoDeExpediente}" editable="false" onchange="return confirmarCambioAdministrativoAJudicial(this);" >
+                                    <p:selectOneMenu id="tipoDeExpediente"  value="#{expedienteController.selected.tipoDeExpediente}" editable="false" onchange="if (!confirmarCambioAdministrativoAJudicial(this)) return false;" >
+                                        <p:ajax disabled="#{not expedienteController.equipoSeleccionadoPrevisionalAdministrativo}"
+                                                process="datosDelExpediente hijosPersonales registroPrevisionalLegacy aportesLegacy convenioLegacy"
+                                                update="datosDelExpediente hijosPersonales registroPrevisionalLegacy aportesLegacy convenioLegacy :ExpedienteEditForm:toolbarexpedientes :growl" />
                                         <f:selectItem class="subMenu" itemLabel="Administrativo" itemValue="administrativo" />
                                         <f:selectItem class="subMenu" itemLabel="Judicial" itemValue="judicial" />
                                     </p:selectOneMenu>
@@ -495,7 +508,8 @@
                                     <p:selectOneMenu id="equipo" editable="false" effect="fold" value="#{expedienteController.selected.equipo}">
                                         <f:selectItem itemLabel=" -- Elige un equipo --"  noSelectionOption="true"  />
                                         <f:selectItems value="#{equipoController.items}" var="equipo" itemLabel="#{equipo.nombre}" itemValue="#{equipo.nombre}" />
-                                        <p:ajax process="@this" update="@form" />
+                                        <p:ajax process="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? 'datosDelExpediente' : '@this'}"
+                                                update="@form :growl" />
 </p:selectOneMenu>
 
                                 </div>
@@ -508,8 +522,8 @@
 
 
 
-                                    <p:outputLabel value="Fecha de cobro:" for="fechaDeCobro"  rendered="#{expedienteController.selected.estadoDelTramite eq 'FECHA DE COBRO.'}" />
-                                    <p:calendar disabledWeekends="true" style="width: 112px;" id="fechaDeCobro" pattern="dd/MM/yyyy" value="#{expedienteController.selected.fechaDeCobro}" title="fechaDeCobro" rendered="#{expedienteController.selected.estadoDelTramite eq 'FECHA DE COBRO.'}" />
+                                    <p:outputLabel value="Fecha de cobro:" for="fechaDeCobro"  rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo or expedienteController.selected.estadoDelTramite eq 'FECHA DE COBRO.'}" />
+                                    <p:calendar disabledWeekends="true" style="width: 112px;" id="fechaDeCobro" pattern="dd/MM/yyyy" value="#{expedienteController.selected.fechaDeCobro}" title="fechaDeCobro" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo or expedienteController.selected.estadoDelTramite eq 'FECHA DE COBRO.'}" />
 
                                     <p:outputLabel class="float-l" value="Responsable:" for="responsable" />
 
@@ -533,8 +547,118 @@
                                         <f:selectItems value="#{empleadoController.abogados}" var="empleado" itemLabel="#{empleado.nombreyApellido}" itemValue="#{empleado.nombreyApellido}" rendered="#{expedienteController.expedienteSeleccionadoUsuarioSacConAbogados}" />
                                         <f:selectItems value="#{empleadoController.items}" var="empleado" itemLabel="#{empleado.nombreyApellido}" itemValue="#{empleado.nombreyApellido}" rendered="#{not expedienteController.expedienteSeleccionadoUsuarioSacConAbogados}" />
                                     </p:selectOneMenu>
+                                    <h:panelGroup id="fechasPrevisionales" layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? '' : 'display: none;'}">
+                                        <h:panelGroup layout="block" styleClass="columna" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
+                                            <p:outputLabel value="Fecha y hora del turno" for="previsionalFechaTurno" />
+                                            <p:calendar id="previsionalFechaTurno" value="#{expedienteController.selected.previsionalFechaTurno}" pattern="dd/MM/yyyy HH:mm" showOn="button" />
+                                            <p:outputLabel value="UDAI" for="previsionalUdai" />
+                                            <p:inputText id="previsionalUdai" value="#{expedienteController.selected.previsionalUdai}" maxlength="100" />
+                                            <p:outputLabel value="N.º de expediente administrativo" for="previsionalNumeroExpediente" />
+                                            <p:inputText id="previsionalNumeroExpediente" value="#{expedienteController.selected.previsionalNumeroExpediente}" maxlength="50" />
+                                            <p:outputLabel value="Fecha de resolución" for="previsionalFechaResolucion" />
+                                            <p:calendar id="previsionalFechaResolucion" value="#{expedienteController.selected.previsionalFechaResolucion}" pattern="dd/MM/yyyy" showOn="button" />
+                                        </h:panelGroup>
+                                    </h:panelGroup>
                                 </div>
+                                </h:panelGroup>
+                                <h:panelGroup id="contenidoPrevisional" layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? '' : 'display: none;'}">
+                                    <h:panelGroup layout="block" styleClass="columna" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
+                                        <strong>ADP</strong>
+                                        <p:outputLabel value="Último ejemplar de DNI" for="previsionalEjemplarDni" />
+                                        <p:inputText id="previsionalEjemplarDni" value="#{expedienteController.selected.previsionalEjemplarDni}" maxlength="20" />
+                                        <p:outputLabel value="Cantidad de hijos" for="previsionalCantidadDeHijos" />
+                                        <p:inputText id="previsionalCantidadDeHijos" value="#{expedienteController.selected.cantidadDeHijos}" />
+                                        <p:outputLabel value="Hijos adoptivos" for="previsionalCantidadDeHijosAdoptivos" />
+                                        <p:inputText id="previsionalCantidadDeHijosAdoptivos" value="#{expedienteController.selected.cantidadDeHijosAdoptivos}" />
+                                        <p:outputLabel value="Hijos con discapacidad" for="previsionalCantidadDeHijosConDiscapacidad" />
+                                        <p:inputText id="previsionalCantidadDeHijosConDiscapacidad" value="#{expedienteController.selected.cantidadDeHijosConDiscapacidad}" />
+                                        <p:outputLabel value="Hijos por los que percibió AUH" for="previsionalCantidadDeHijosPercibioAuh" />
+                                        <p:inputText id="previsionalCantidadDeHijosPercibioAuh" value="#{expedienteController.selected.cantidadDeHijosPercibioAuh}" />
+                                        <p:outputLabel value="Cobra beneficio" for="previsionalCobraBeneficio" />
+                                        <p:selectOneMenu id="previsionalCobraBeneficio" value="#{expedienteController.selected.cobraBeneficio}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="Tipo de beneficio" for="previsionalTipoDeBeneficio" />
+                                        <p:inputText id="previsionalTipoDeBeneficio" value="#{expedienteController.selected.tipoDeBeneficio}" />
+                                        <p:outputLabel value="N.º de beneficio" for="previsionalNumeroBeneficio" />
+                                        <p:inputText id="previsionalNumeroBeneficio" value="#{expedienteController.selected.previsionalNumeroBeneficio}" maxlength="50" />
+                                        <p:outputLabel value="Importe del beneficio" for="previsionalImporteBeneficio" />
+                                        <p:inputText id="previsionalImporteBeneficio" value="#{expedienteController.selected.previsionalImporteBeneficio}" />
+                                        <p:outputLabel value="N.º de expediente del beneficio" for="previsionalExpedienteBeneficio" />
+                                        <p:inputText id="previsionalExpedienteBeneficio" value="#{expedienteController.selected.previsionalExpedienteBeneficio}" maxlength="50" />
+                                        <strong>Aportes</strong>
+                                        <p:outputLabel value="Tiene aportes" for="previsionalAportes" />
+                                        <p:selectOneMenu id="previsionalAportes" value="#{expedienteController.selected.aportes}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="Descripción de aportes" for="previsionalDetalleDeAportes" />
+                                        <p:inputTextarea id="previsionalDetalleDeAportes" value="#{expedienteController.selected.detalleDeAportes}" rows="3" autoResize="false" />
+                                        <p:outputLabel value="Inscripción AUT/MT/Padrón histórico" for="previsionalInscripcionAut" />
+                                        <p:selectOneMenu id="previsionalInscripcionAut" value="#{expedienteController.selected.inscripcionAut}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="Declaración jurada de salud" for="previsionalDeclaracionJuradaSalud" />
+                                        <p:selectOneMenu id="previsionalDeclaracionJuradaSalud" value="#{expedienteController.selected.previsionalDeclaracionJuradaSalud}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="Fecha de la declaración jurada" for="previsionalFechaDeclaracionJuradaSalud" />
+                                        <p:calendar id="previsionalFechaDeclaracionJuradaSalud" value="#{expedienteController.selected.previsionalFechaDeclaracionJuradaSalud}" pattern="dd/MM/yyyy" showOn="button" />
+                                        <p:outputLabel value="¿Está trabajando actualmente?" for="previsionalTrabajando" />
+                                        <p:selectOneMenu id="previsionalTrabajando" value="#{expedienteController.selected.trabajando}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="¿Posible reclamo ART?" for="previsionalReclamoArt" />
+                                        <p:selectOneMenu id="previsionalReclamoArt" value="#{expedienteController.selected.reclamoArt}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="Necesita moratoria" for="previsionalNecesitaMoratoria" />
+                                        <p:selectOneMenu id="previsionalNecesitaMoratoria" value="#{expedienteController.selected.previsionalNecesitaMoratoria}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="Evaluación socioeconómica" for="previsionalEvaluacionSocioeconomica" />
+                                        <p:selectOneMenu id="previsionalEvaluacionSocioeconomica" value="#{expedienteController.selected.previsionalEvaluacionSocioeconomica}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="Sí" itemValue="SI" />
+                                            <f:selectItem itemLabel="No" itemValue="NO" />
+                                        </p:selectOneMenu>
+                                        <p:outputLabel value="Código o motivo de la evaluación" for="previsionalDetalleEvaluacionSocioeconomica" />
+                                        <p:inputText id="previsionalDetalleEvaluacionSocioeconomica" value="#{expedienteController.selected.previsionalDetalleEvaluacionSocioeconomica}" maxlength="255" />
+                                    </h:panelGroup>
+                                </h:panelGroup>
                                 <div class="columna">
+                                    <h:panelGroup id="obraConvenioPrevisional" layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? '' : 'display: none;'}">
+                                        <h:panelGroup layout="block" styleClass="columna" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
+                                            <p:outputLabel value="Obra social" for="previsionalObraSocial" />
+                                            <p:inputText id="previsionalObraSocial" value="#{expedienteController.selected.obraSocial}" />
+                                            <p:outputLabel value="Banco" for="previsionalBanco" />
+                                            <p:inputText id="previsionalBanco" value="#{expedienteController.selected.previsionalBanco}" maxlength="120" />
+                                            <p:outputLabel value="convenio de honorarios" style="font-weight: bold" for="convenioPrevisional" />
+                                            <p:selectOneMenu  id="convenioPrevisional" value="#{expedienteController.selected.convenioDeHonorarios}" editable="true" effect="fold" >
+                                                <f:selectItem itemLabel="1 haber" itemValue="1 haber" />
+                                                <f:selectItem itemLabel="2 haberes" itemValue="2 haberes" />
+                                                <f:selectItem itemLabel="2 haberes y 20% retroactivo" itemValue="2 haberes y 20% retroactivo" />
+                                                <f:selectItem itemLabel="2 haberes y 30% retroactivo" itemValue="2 haberes y 30% retroactivo" />
+                                                <f:selectItem itemLabel="3 haberes" itemValue="3 haberes" />
+                                                <f:selectItem itemLabel="20% retroactivo" itemValue="20% retroactivo" />
+                                                <f:selectItem itemLabel="25% retroactivo" itemValue="25% retroactivo" />
+                                            </p:selectOneMenu>
+                                            <h:commandButton value="Imprimir Convenio" styleClass="boton-imprimir" actionListener="#{downloadBean.crearConvenioDeHonorarios(expedienteController.selected.nombre, expedienteController.selected.apellido, expedienteController.selected.dni, expedienteController.selected.direccion, expedienteController.selected.nroDeAltura, expedienteController.selected.barrio)}" />
+                                        </h:panelGroup>
+                                    </h:panelGroup>
                                     <p:outputLabel class="float-l" value="Observaciones:" for="observaciones" />
                                     <p:inputTextarea  rows="10" cols="25" autoResize="false"  id="observaciones" value="#{expedienteController.selected.observaciones}" title="observaciones"/>
 
@@ -563,7 +687,7 @@
 
 
                                 </div>
-                            </div>
+                            </h:panelGroup>
                         </p:tab>
 
                         <p:tab id="tabComunicaciones" >
@@ -1015,18 +1139,21 @@
                             <div class="honorarios">
                                 <div style="display:flex; flex-direction: column ;gap: 10px;">
 
-                                    <p:outputLabel value="convenio de honorarios" style="font-weight: bold" for="convenioDeHonorarios" />
-                                    <p:selectOneMenu  id="convenioDeHonorarios" value="#{expedienteController.selected.convenioDeHonorarios}" editable="true" effect="fold" >
-                                        <f:selectItem itemLabel="1 haber" itemValue="1 haber" />
-                                        <f:selectItem itemLabel="2 haberes" itemValue="2 haberes" />
-                                        <f:selectItem itemLabel="2 haberes y 20% retroactivo" itemValue="2 haberes y 20% retroactivo" />
-                                        <f:selectItem itemLabel="2 haberes y 30% retroactivo" itemValue="2 haberes y 30% retroactivo" />
-                                        <f:selectItem itemLabel="3 haberes" itemValue="3 haberes" />
-                                        <f:selectItem itemLabel="20% retroactivo" itemValue="20% retroactivo" />
-                                        <f:selectItem itemLabel="25% retroactivo" itemValue="25% retroactivo" />
-                                    </p:selectOneMenu>
-                                    <h:commandButton value="Imprimir Convenio" styleClass="boton-imprimir" actionListener="#{downloadBean.crearConvenioDeHonorarios(expedienteController.selected.nombre, expedienteController.selected.apellido, expedienteController.selected.dni, expedienteController.selected.direccion, expedienteController.selected.nroDeAltura, expedienteController.selected.barrio)}" />
-
+                                    <h:panelGroup id="convenioLegacy" layout="block" style="display: contents;">
+                                        <h:panelGroup layout="block" style="display: contents;" rendered="#{not expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
+                                            <p:outputLabel value="convenio de honorarios" style="font-weight: bold" for="convenioDeHonorarios" />
+                                            <p:selectOneMenu  id="convenioDeHonorarios" value="#{expedienteController.selected.convenioDeHonorarios}" editable="true" effect="fold" >
+                                                <f:selectItem itemLabel="1 haber" itemValue="1 haber" />
+                                                <f:selectItem itemLabel="2 haberes" itemValue="2 haberes" />
+                                                <f:selectItem itemLabel="2 haberes y 20% retroactivo" itemValue="2 haberes y 20% retroactivo" />
+                                                <f:selectItem itemLabel="2 haberes y 30% retroactivo" itemValue="2 haberes y 30% retroactivo" />
+                                                <f:selectItem itemLabel="3 haberes" itemValue="3 haberes" />
+                                                <f:selectItem itemLabel="20% retroactivo" itemValue="20% retroactivo" />
+                                                <f:selectItem itemLabel="25% retroactivo" itemValue="25% retroactivo" />
+                                            </p:selectOneMenu>
+                                            <h:commandButton value="Imprimir Convenio" styleClass="boton-imprimir" actionListener="#{downloadBean.crearConvenioDeHonorarios(expedienteController.selected.nombre, expedienteController.selected.apellido, expedienteController.selected.dni, expedienteController.selected.direccion, expedienteController.selected.nroDeAltura, expedienteController.selected.barrio)}" />
+                                        </h:panelGroup>
+                                    </h:panelGroup>
                                 </div>
 
                                 <div style="display:flex; flex-direction: column ;gap: 10px; align-items: flex-start;">

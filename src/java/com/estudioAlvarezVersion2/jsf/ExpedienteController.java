@@ -37,6 +37,7 @@ import javax.inject.Named;
 import javax.faces.application.FacesMessage;
 import javax.faces.component.UIComponent;
 import javax.faces.context.FacesContext;
+import javax.faces.event.PhaseId;
 import javax.faces.convert.Converter;
 import javax.faces.convert.FacesConverter;
 import java.time.LocalDate;
@@ -335,6 +336,23 @@ public class ExpedienteController implements Serializable {
         return isExpedienteJurisdiccionVoluntaria(selected)
                 || isExpedienteOtrosJusticiaProvincial(selected)
                 || isExpedienteContenciosoAdministrativo(selected);
+    }
+
+    public boolean isEquipoSeleccionadoPrevisionalAdministrativo() {
+        return selected != null && equalsIgnoreCaseTrim(selected.getEquipo(), "PREVISIONAL ADMINISTRATIVO");
+    }
+
+    public boolean isExpedienteSeleccionadoPrevisionalAdministrativo() {
+        boolean esPrevisional = isEquipoSeleccionadoPrevisionalAdministrativo()
+                && equalsIgnoreCaseTrim(selected.getTipoDeExpediente(), ADMINISTRATIVO);
+        FacesContext context = FacesContext.getCurrentInstance();
+        if (context == null || PhaseId.RENDER_RESPONSE.equals(context.getCurrentPhaseId())) {
+            return esPrevisional;
+        }
+
+        // Procesar los campos visibles al enviar el formulario, incluso si cambia el tipo o el equipo.
+        return (Boolean) context.getAttributes().computeIfAbsent(
+                ExpedienteController.class.getName() + ".editorPrevisional", key -> esPrevisional);
     }
 
     public boolean isExpedienteSeleccionadoContenciosoAdministrativo() {

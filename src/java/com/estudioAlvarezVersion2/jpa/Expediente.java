@@ -2,6 +2,7 @@ package com.estudioAlvarezVersion2.jpa;
 
 import java.io.Serializable;
 import java.util.Arrays;
+import java.math.BigDecimal;
 import java.util.Date;
 import javax.persistence.Basic;
 import javax.persistence.Column;
@@ -460,6 +461,51 @@ public class Expediente implements Serializable {
     @Column(name = "contenciosoFechaResolucion")
     @Temporal(TemporalType.DATE)
     private Date contenciosoFechaResolucion;
+
+    @Column(name = "previsionalFechaTurno")
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date previsionalFechaTurno;
+
+    @Column(name = "previsionalUdai", length = 100)
+    private String previsionalUdai;
+
+    @Column(name = "previsionalNumeroExpediente", length = 50)
+    private String previsionalNumeroExpediente;
+
+    @Column(name = "previsionalFechaResolucion")
+    @Temporal(TemporalType.DATE)
+    private Date previsionalFechaResolucion;
+
+    @Column(name = "previsionalEjemplarDni", length = 20)
+    private String previsionalEjemplarDni;
+
+    @Column(name = "previsionalNumeroBeneficio", length = 50)
+    private String previsionalNumeroBeneficio;
+
+    @Column(name = "previsionalImporteBeneficio", precision = 15, scale = 2)
+    private BigDecimal previsionalImporteBeneficio;
+
+    @Column(name = "previsionalExpedienteBeneficio", length = 50)
+    private String previsionalExpedienteBeneficio;
+
+    @Column(name = "previsionalDeclaracionJuradaSalud", length = 2)
+    private String previsionalDeclaracionJuradaSalud;
+
+    @Column(name = "previsionalFechaDeclaracionJuradaSalud")
+    @Temporal(TemporalType.DATE)
+    private Date previsionalFechaDeclaracionJuradaSalud;
+
+    @Column(name = "previsionalNecesitaMoratoria", length = 2)
+    private String previsionalNecesitaMoratoria;
+
+    @Column(name = "previsionalEvaluacionSocioeconomica", length = 2)
+    private String previsionalEvaluacionSocioeconomica;
+
+    @Column(name = "previsionalDetalleEvaluacionSocioeconomica", length = 255)
+    private String previsionalDetalleEvaluacionSocioeconomica;
+
+    @Column(name = "previsionalBanco", length = 120)
+    private String previsionalBanco;
 
     @Column(name = "contenciosoVencimientoDemanda")
     @Temporal(TemporalType.DATE)
@@ -1372,4 +1418,115 @@ public class Expediente implements Serializable {
         return "orden=" + orden + "\n, cuit=" + cuit + ", dni=" + dni + ", nombre=" + nombre + ", apellido=" + apellido +", tipo de documento=" + tipoDeDocumento + ", sexo=" + sexo + ", direccion=" + direccion + ", nro de altura=" + nroDeAltura + ", piso=" + piso + ", depto=" + depto + ", barrio=" + barrio + ", telefono=" + telefono + ", fecha de nacimiento=" + fechaDeNacimiento + ", edad=" + edad + ", cobraBeneficio=" + cobraBeneficio + ", fecha de alta del Expediente=" + fechaDeAltaDeExpediente + ", codigo postal=" + codigoPostal + ", localidad=" + localidad + ", tipo de tramite=" + tipoDeTramite + ", procedencia=" + procedencia + ", estadoDelTramite=" + estadoDelTramite + ", fechaDeCobro=" + fechaDeCobro + ", nacionalidad=" + nacionalidad + ", tipoDeExpediente=" + tipoDeExpediente + ", caratula=" + caratula + ", nroDeExpediente=" + nroDeExpediente + ", juzgadoODependencia=" + juzgadoODependencia + ", observaciones=" + observaciones + ", comunicaciones=" + comunicaciones + ", fechaDeAtencion=" + fechaDeAtencion + ", convenioDeHonorarios=" + convenioDeHonorarios + ", poderFirmado=" + poderFirmado + ", etapaProcesal=" + etapaProcesal + ", jurisdiccion=" + jurisdiccion + ", tipo=" + tipo + ", detalle De estado de tramite=" + detalleDeEstadoDeTramite + ", tabla de honorarios y gastos=" + tablaDeHonorariosYGastos + '}';
     }
 
+    public Date getPrevisionalFechaTurno() {
+        return previsionalFechaTurno;
+    }
+
+    public void setPrevisionalFechaTurno(Date previsionalFechaTurno) {
+        this.previsionalFechaTurno = previsionalFechaTurno;
+    }
+
+    public String getPrevisionalUdai() {
+        return previsionalUdai;
+    }
+
+    public void setPrevisionalUdai(String previsionalUdai) {
+        this.previsionalUdai = previsionalUdai;
+    }
+
+    public String getPrevisionalNumeroExpediente() {
+        return previsionalNumeroExpediente;
+    }
+
+    public void setPrevisionalNumeroExpediente(String previsionalNumeroExpediente) {
+        this.previsionalNumeroExpediente = previsionalNumeroExpediente;
+    }
+
+    public Date getPrevisionalFechaResolucion() {
+        return previsionalFechaResolucion;
+    }
+
+    public void setPrevisionalFechaResolucion(Date previsionalFechaResolucion) {
+        this.previsionalFechaResolucion = previsionalFechaResolucion;
+    }
+
+    public String getPrevisionalEjemplarDni() {
+        return previsionalEjemplarDni;
+    }
+
+    public void setPrevisionalEjemplarDni(String previsionalEjemplarDni) {
+        this.previsionalEjemplarDni = previsionalEjemplarDni;
+    }
+
+    public String getPrevisionalNumeroBeneficio() {
+        return previsionalNumeroBeneficio;
+    }
+
+    public void setPrevisionalNumeroBeneficio(String previsionalNumeroBeneficio) {
+        this.previsionalNumeroBeneficio = previsionalNumeroBeneficio;
+    }
+
+    public BigDecimal getPrevisionalImporteBeneficio() {
+        return previsionalImporteBeneficio;
+    }
+
+    public void setPrevisionalImporteBeneficio(BigDecimal previsionalImporteBeneficio) {
+        this.previsionalImporteBeneficio = previsionalImporteBeneficio;
+    }
+
+    public String getPrevisionalExpedienteBeneficio() {
+        return previsionalExpedienteBeneficio;
+    }
+
+    public void setPrevisionalExpedienteBeneficio(String previsionalExpedienteBeneficio) {
+        this.previsionalExpedienteBeneficio = previsionalExpedienteBeneficio;
+    }
+
+    public String getPrevisionalDeclaracionJuradaSalud() {
+        return previsionalDeclaracionJuradaSalud;
+    }
+
+    public void setPrevisionalDeclaracionJuradaSalud(String previsionalDeclaracionJuradaSalud) {
+        this.previsionalDeclaracionJuradaSalud = previsionalDeclaracionJuradaSalud;
+    }
+
+    public Date getPrevisionalFechaDeclaracionJuradaSalud() {
+        return previsionalFechaDeclaracionJuradaSalud;
+    }
+
+    public void setPrevisionalFechaDeclaracionJuradaSalud(Date previsionalFechaDeclaracionJuradaSalud) {
+        this.previsionalFechaDeclaracionJuradaSalud = previsionalFechaDeclaracionJuradaSalud;
+    }
+
+    public String getPrevisionalNecesitaMoratoria() {
+        return previsionalNecesitaMoratoria;
+    }
+
+    public void setPrevisionalNecesitaMoratoria(String previsionalNecesitaMoratoria) {
+        this.previsionalNecesitaMoratoria = previsionalNecesitaMoratoria;
+    }
+
+    public String getPrevisionalEvaluacionSocioeconomica() {
+        return previsionalEvaluacionSocioeconomica;
+    }
+
+    public void setPrevisionalEvaluacionSocioeconomica(String previsionalEvaluacionSocioeconomica) {
+        this.previsionalEvaluacionSocioeconomica = previsionalEvaluacionSocioeconomica;
+    }
+
+    public String getPrevisionalDetalleEvaluacionSocioeconomica() {
+        return previsionalDetalleEvaluacionSocioeconomica;
+    }
+
+    public void setPrevisionalDetalleEvaluacionSocioeconomica(String previsionalDetalleEvaluacionSocioeconomica) {
+        this.previsionalDetalleEvaluacionSocioeconomica = previsionalDetalleEvaluacionSocioeconomica;
+    }
+
+    public String getPrevisionalBanco() {
+        return previsionalBanco;
+    }
+
+    public void setPrevisionalBanco(String previsionalBanco) {
+        this.previsionalBanco = previsionalBanco;
+    }
 }

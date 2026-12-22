@@ -1,0 +1,15 @@
+ALTER TABLE Expediente
+    ADD COLUMN previsionalFechaTurno DATETIME NULL,
+    ADD COLUMN previsionalUdai VARCHAR(100) NULL,
+    ADD COLUMN previsionalNumeroExpediente VARCHAR(50) NULL,
+    ADD COLUMN previsionalFechaResolucion DATE NULL,
+    ADD COLUMN previsionalEjemplarDni VARCHAR(20) NULL,
+    ADD COLUMN previsionalNumeroBeneficio VARCHAR(50) NULL,
+    ADD COLUMN previsionalImporteBeneficio DECIMAL(15,2) NULL,
+    ADD COLUMN previsionalExpedienteBeneficio VARCHAR(50) NULL,
+    ADD COLUMN previsionalDeclaracionJuradaSalud VARCHAR(2) NULL,
+    ADD COLUMN previsionalFechaDeclaracionJuradaSalud DATE NULL,
+    ADD COLUMN previsionalNecesitaMoratoria VARCHAR(2) NULL,
+    ADD COLUMN previsionalEvaluacionSocioeconomica VARCHAR(2) NULL,
+    ADD COLUMN previsionalDetalleEvaluacionSocioeconomica VARCHAR(255) NULL,
+    ADD COLUMN previsionalBanco VARCHAR(120) NULL;

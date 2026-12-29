@@ -39,6 +39,8 @@ import javax.faces.component.UIComponent;
 import javax.faces.context.FacesContext;
 import javax.faces.event.PhaseId;
 import javax.faces.convert.Converter;
+import javax.faces.validator.ValidatorException;
+import com.estudioAlvarezVersion2.jsf.util.PrevisionalFichaRules;
 import javax.faces.convert.FacesConverter;
 import java.time.LocalDate;
 import java.time.Period;
@@ -336,6 +338,19 @@ public class ExpedienteController implements Serializable {
         return isExpedienteJurisdiccionVoluntaria(selected)
                 || isExpedienteOtrosJusticiaProvincial(selected)
                 || isExpedienteContenciosoAdministrativo(selected);
+    }
+
+    public List<String> getTiposBeneficioPrevisional() {
+        return PrevisionalFichaRules.tiposBeneficio(selected == null ? null : selected.getTipoDeBeneficio());
+    }
+
+    public void validarNumeroExpedientePrevisional(FacesContext context, UIComponent component, Object value) {
+        String numero = value == null ? null : value.toString();
+        String anterior = selected == null ? null : selected.getPrevisionalNumeroExpediente();
+        if (!PrevisionalFichaRules.numeroExpedienteValido(numero, anterior)) {
+            throw new ValidatorException(new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "El número de expediente debe tener el formato 000-00-00000000-0-000-00000.", null));
+        }
     }
 
     public boolean isEquipoSeleccionadoPrevisionalAdministrativo() {

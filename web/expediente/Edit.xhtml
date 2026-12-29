@@ -569,7 +569,10 @@
                                             <f:selectItem itemLabel="No" itemValue="NO" />
                                         </p:selectOneMenu>
                                         <p:outputLabel value="Tipo de beneficio" for="previsionalTipoDeBeneficio" />
-                                        <p:inputText id="previsionalTipoDeBeneficio" value="#{expedienteController.selected.tipoDeBeneficio}" />
+                                        <p:selectOneMenu id="previsionalTipoDeBeneficio" value="#{expedienteController.selected.tipoDeBeneficio}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItems value="#{expedienteController.tiposBeneficioPrevisional}" />
+                                        </p:selectOneMenu>
                                         <p:outputLabel value="N.º de beneficio" for="previsionalNumeroBeneficio" />
                                         <p:inputText id="previsionalNumeroBeneficio" value="#{expedienteController.selected.previsionalNumeroBeneficio}" maxlength="50" />
                                         <p:outputLabel value="Importe del beneficio" for="previsionalImporteBeneficio" />
@@ -639,7 +642,10 @@
                                             <p:outputLabel value="UDAI" for="previsionalUdai" />
                                             <p:inputText id="previsionalUdai" value="#{expedienteController.selected.previsionalUdai}" maxlength="100" />
                                             <p:outputLabel value="N.º de expediente administrativo" for="previsionalNumeroExpediente" />
-                                            <p:inputText id="previsionalNumeroExpediente" value="#{expedienteController.selected.previsionalNumeroExpediente}" maxlength="50" />
+                                            <p:inputText id="previsionalNumeroExpediente" value="#{expedienteController.selected.previsionalNumeroExpediente}" maxlength="50"
+                                                         validator="#{expedienteController.validarNumeroExpedientePrevisional}" title="000-00-00000000-0-000-00000" />
+                                            <h:outputText value="Formato: 000-00-00000000-0-000-00000" />
+                                            <p:message for="previsionalNumeroExpediente" />
                                             <p:outputLabel value="Fecha de resolución" for="previsionalFechaResolucion" />
                                             <p:calendar id="previsionalFechaResolucion" value="#{expedienteController.selected.previsionalFechaResolucion}" pattern="dd/MM/yyyy" showOn="button" />
                                             </h:panelGroup>

@@ -514,6 +514,14 @@
 
                                 </div>
                                 <div class="columna">
+                                    <p:outputLabel value="Organismo" for="previsionalOrganismo" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}" />
+                                    <p:selectOneMenu id="previsionalOrganismo" value="#{expedienteController.selected.previsionalOrganismo}" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
+                                        <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                        <f:selectItem itemLabel="ANSES" itemValue="ANSES" />
+                                        <f:selectItem itemLabel="Caja de Jubilaciones de Córdoba" itemValue="Caja de Jubilaciones de Córdoba" />
+                                        <f:selectItem itemLabel="Otro" itemValue="Otro" />
+                                    </p:selectOneMenu>
+
                                     <p:outputLabel value="Estado del Tramite:"  class="float-l" />
                                     <p:selectOneMenu  id="estadoDelTramite" value="#{expedienteController.selected.estadoDelTramite}">
                                         <f:selectItem itemLabel=" -- Estado del tramite --"  noSelectionOption="true"/>
@@ -622,7 +630,20 @@
                                             <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
                                             <f:selectItem itemLabel="Sí" itemValue="SI" />
                                             <f:selectItem itemLabel="No" itemValue="NO" />
+                                            <p:ajax process="@this leyMoratoriaPanel" update="leyMoratoriaPanel" />
                                         </p:selectOneMenu>
+                                        <h:panelGroup id="leyMoratoriaPanel" layout="block">
+                                            <h:panelGroup layout="block" styleClass="columna" rendered="#{expedienteController.selected.previsionalNecesitaMoratoria eq 'SI' or not empty expedienteController.selected.previsionalLeyMoratoria}">
+                                        <p:outputLabel value="Ley de moratoria (si corresponde)" for="previsionalLeyMoratoria" />
+                                        <p:selectOneMenu id="previsionalLeyMoratoria" value="#{expedienteController.selected.previsionalLeyMoratoria}">
+                                            <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />
+                                            <f:selectItem itemLabel="24.476" itemValue="24.476" />
+                                            <f:selectItem itemLabel="26.970 (solo con amparo)" itemValue="26.970" />
+                                            <f:selectItem itemLabel="27.705 (solo legajos anteriores)" itemValue="27.705" />
+                                        </p:selectOneMenu>
+                                        <h:outputText value="Conservar la ley anterior si corresponde al historial del legajo; no se cambia al editar otro dato." />
+                                            </h:panelGroup>
+                                        </h:panelGroup>
                                         <p:outputLabel value="Evaluación socioeconómica" for="previsionalEvaluacionSocioeconomica" />
                                         <p:selectOneMenu id="previsionalEvaluacionSocioeconomica" value="#{expedienteController.selected.previsionalEvaluacionSocioeconomica}">
                                             <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />

@@ -506,6 +506,12 @@ public class Expediente implements Serializable {
 
     @Column(name = "previsionalBanco", length = 120)
     private String previsionalBanco;
+    @Column(name = "previsionalLeyMoratoria", length = 32)
+    private String previsionalLeyMoratoria;
+
+    @Column(name = "previsionalOrganismo", length = 80)
+    private String previsionalOrganismo;
+
 
     @Column(name = "contenciosoVencimientoDemanda")
     @Temporal(TemporalType.DATE)
@@ -1520,6 +1526,22 @@ public class Expediente implements Serializable {
 
     public void setPrevisionalDetalleEvaluacionSocioeconomica(String previsionalDetalleEvaluacionSocioeconomica) {
         this.previsionalDetalleEvaluacionSocioeconomica = previsionalDetalleEvaluacionSocioeconomica;
+    }
+
+    public String getPrevisionalLeyMoratoria() {
+        return previsionalLeyMoratoria;
+    }
+
+    public void setPrevisionalLeyMoratoria(String previsionalLeyMoratoria) {
+        this.previsionalLeyMoratoria = previsionalLeyMoratoria;
+    }
+
+    public String getPrevisionalOrganismo() {
+        return previsionalOrganismo;
+    }
+
+    public void setPrevisionalOrganismo(String previsionalOrganismo) {
+        this.previsionalOrganismo = previsionalOrganismo;
     }
 
     public String getPrevisionalBanco() {

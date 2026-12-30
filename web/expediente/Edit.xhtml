@@ -4,7 +4,8 @@
       xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
       xmlns:h="http://xmlns.jcp.org/jsf/html"
       xmlns:f="http://xmlns.jcp.org/jsf/core"
-      xmlns:p="http://primefaces.org/ui">
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:fn="http://xmlns.jcp.org/jsp/jstl/functions">
     <h:head>
 
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
@@ -138,7 +139,7 @@
                                     <p:selectOneMenu  id="sexo" value="#{expedienteController.selected.sexo}" >
                                         <f:selectItem itemLabel="Masculino" itemValue="masculino" />
                                         <f:selectItem itemLabel="Femenino" itemValue="Femenino" />
-                                        <p:ajax update="hijosPersonales" />
+                                        <p:ajax update="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? 'hijosPersonales previsionalHijos' : 'hijosPersonales'}" />
                                     </p:selectOneMenu>
                                     <p:outputLabel value="Nacionalidad:" for="nacionalidad" />
                                     <p:selectOneMenu id="nacionalidad" value="#{expedienteController.selected.nacionalidad}"  >
@@ -562,6 +563,8 @@
                                         <h:panelGroup layout="block" styleClass="columna">
                                         <p:outputLabel value="Último ejemplar de DNI" for="previsionalEjemplarDni" />
                                         <p:inputText id="previsionalEjemplarDni" value="#{expedienteController.selected.previsionalEjemplarDni}" maxlength="20" />
+                                        <h:panelGroup id="previsionalHijos" layout="block">
+                                            <h:panelGroup layout="block" styleClass="columna" rendered="#{fn:toLowerCase(fn:trim(expedienteController.selected.sexo)) ne 'masculino'}">
                                         <p:outputLabel value="Cantidad de hijos" for="previsionalCantidadDeHijos" />
                                         <p:inputText id="previsionalCantidadDeHijos" value="#{expedienteController.selected.cantidadDeHijos}" />
                                         <p:outputLabel value="Hijos adoptivos" for="previsionalCantidadDeHijosAdoptivos" />
@@ -570,6 +573,8 @@
                                         <p:inputText id="previsionalCantidadDeHijosConDiscapacidad" value="#{expedienteController.selected.cantidadDeHijosConDiscapacidad}" />
                                         <p:outputLabel value="Hijos por los que percibió AUH" for="previsionalCantidadDeHijosPercibioAuh" />
                                         <p:inputText id="previsionalCantidadDeHijosPercibioAuh" value="#{expedienteController.selected.cantidadDeHijosPercibioAuh}" />
+                                            </h:panelGroup>
+                                        </h:panelGroup>
                                         <p:outputLabel value="Cobra beneficio" for="previsionalCobraBeneficio" />
                                         <p:selectOneMenu id="previsionalCobraBeneficio" value="#{expedienteController.selected.cobraBeneficio}">
                                             <f:selectItem itemLabel="Sin informar" itemValue="" noSelectionOption="true" />

@@ -365,7 +365,8 @@
                                 <p:tooltip for="iconoEXP" value="Datos del expediente" />
 
                             </f:facet>
-                            <h:panelGroup id="datosDelExpediente" layout="block" styleClass="datosexpediente">
+                            <h:panelGroup id="datosDelExpediente" layout="block" styleClass="datosexpediente"
+                                          style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? 'grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; align-items: start; padding: 16px;' : ''}">
                                 <h:panelGroup layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? 'display: flex; flex-direction: column; gap: 10px;' : 'display: contents;'}">
                                 <div class="columna">
                                     <p:outputLabel value="Tipo de Expediente"  for="tipoDeExpediente"  class="float-l"/>
@@ -556,7 +557,6 @@
                                         <f:selectItems value="#{empleadoController.items}" var="empleado" itemLabel="#{empleado.nombreyApellido}" itemValue="#{empleado.nombreyApellido}" rendered="#{not expedienteController.expedienteSeleccionadoUsuarioSacConAbogados}" />
                                     </p:selectOneMenu>
                                 </div>
-                                </h:panelGroup>
                                 <h:panelGroup id="contenidoPrevisional" layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? '' : 'display: none;'}">
                                     <p:fieldset id="seccionClientePrevisional" legend="Cliente (ADP, hijos y beneficio)" toggleable="true" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
                                         <h:panelGroup layout="block" styleClass="columna">
@@ -589,6 +589,9 @@
                                         <p:inputText id="previsionalExpedienteBeneficio" value="#{expedienteController.selected.previsionalExpedienteBeneficio}" maxlength="50" />
                                         </h:panelGroup>
                                     </p:fieldset>
+                                </h:panelGroup>
+                                </h:panelGroup>
+                                <h:panelGroup id="aportesPrevisional" layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? '' : 'display: none;'}">
                                     <p:fieldset id="seccionAportesPrevisional" legend="Aportes y moratoria" toggleable="true" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
                                         <h:panelGroup layout="block" styleClass="columna">
                                         <p:outputLabel value="Tiene aportes" for="previsionalAportes" />
@@ -655,6 +658,7 @@
                                         </h:panelGroup>
                                     </p:fieldset>
                                 </h:panelGroup>
+                                <div class="columna">
                                     <h:panelGroup id="fechasPrevisionales" layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? '' : 'display: none;'}">
                                         <p:fieldset id="seccionTurnoPrevisional" legend="Turno y expediente" toggleable="true" collapsed="#{empty expedienteController.selected.previsionalFechaTurno}" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
                                             <h:panelGroup layout="block" styleClass="columna">
@@ -672,7 +676,6 @@
                                             </h:panelGroup>
                                         </p:fieldset>
                                     </h:panelGroup>
-                                <div class="columna">
                                     <h:panelGroup id="obraConvenioPrevisional" layout="block" style="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo ? '' : 'display: none;'}">
                                         <p:fieldset id="seccionCobroPrevisional" legend="Cobro, banco, obra social y convenio" toggleable="true" rendered="#{expedienteController.expedienteSeleccionadoPrevisionalAdministrativo}">
                                             <h:panelGroup layout="block" styleClass="columna">
